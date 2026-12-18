@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using PcSentinel.Agent.Application.Scheduling;
 using PcSentinel.Agent.Domain.Policies;
 using PcSentinel.Contracts.Agent;
 
@@ -9,7 +10,7 @@ namespace PcSentinel.Agent.Infrastructure.Storage;
 /// Dernière politique de collecte valide (table <c>politique</c>) : seule une révision appliquée devient active,
 /// et elle est rechargée au démarrage.
 /// </summary>
-public sealed class SqlitePolicyStore
+public sealed class SqlitePolicyStore : IPolicyStore
 {
     private readonly AgentDatabase _database;
     private readonly string _installationId;

@@ -48,16 +48,6 @@ public sealed record OutboxUsage(int BatchCount, long ContentBytes, int PendingC
     public OutboxLevel Level => FillRatio >= 1 ? OutboxLevel.Full : FillRatio >= Quota.WarningRatio ? OutboxLevel.Warning : OutboxLevel.Normal;
 }
 
-/// <summary>Lot prêt à être envoyé : suivi de livraison et contenu au format du contrat, identiques à chaque renvoi.</summary>
-/// <param name="Delivery">Suivi de livraison.</param>
-/// <param name="Content">Contenu du lot.</param>
-public sealed record OutboxEntry(BatchDelivery Delivery, LocalBatchDto Content);
-
-/// <summary>Lots à envoyer et lots écartés car illisibles.</summary>
-/// <param name="Entries">Lots prêts, par séquence croissante.</param>
-/// <param name="UnreadableCount">Lots isolés lors de cette lecture (contenu altéré ou indéchiffrable).</param>
-public sealed record OutboxReadResult(IReadOnlyList<OutboxEntry> Entries, int UnreadableCount);
-
 /// <summary>État de transmission présenté par l'interface locale (table <c>livraison</c>).</summary>
 /// <param name="ConfirmedAt">Dernière confirmation reçue.</param>
 /// <param name="ContinuousSequence">Plus grande séquence en deçà de laquelle tout est confirmé, sans lacune.</param>
@@ -70,7 +60,7 @@ public sealed record DeliveryProgress(DateTimeOffset? ConfirmedAt, long Continuo
 /// Boîte d'envoi durable en SQLite. Chaque lot est écrit, chiffré, avant toute tentative d'envoi ; il n'est retiré
 /// qu'après confirmation du serveur. Identifiant, séquence et contenu ne changent jamais lors des renvois.
 /// </summary>
-public sealed class SqliteBatchOutbox : IBatchOutbox
+public sealed class SqliteBatchOutbox : IBatchOutbox, IDeliveryOutbox
 {
     private readonly AgentDatabase _database;
     private readonly string _installationId;
@@ -175,6 +165,10 @@ public sealed class SqliteBatchOutbox : IBatchOutbox
             return await ReadUsageAsync(connection, null, cancellationToken).ConfigureAwait(false);
         }).ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    public async Task<int> CountPendingAsync(CancellationToken cancellationToken) =>
+        (await GetUsageAsync(cancellationToken).ConfigureAwait(false)).PendingCount;
 
     /// <summary>
     /// Lit les lots en attente dont l'échéance de renvoi est atteinte, par séquence croissante. Un lot dont le contenu
