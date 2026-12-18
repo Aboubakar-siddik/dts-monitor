@@ -87,8 +87,9 @@ public sealed class InventorySectionsTests
         Assert.Contains("\"capacityBytes\":\"256060514304\"", json, StringComparison.Ordinal);
         Assert.Contains("\"mac\":\"00-11-22-33-44-55\"", json, StringComparison.Ordinal);
         Assert.Contains("\"health\":\"normal\"", json, StringComparison.Ordinal);
-        Assert.DoesNotContain("disk.mediaType", json, StringComparison.Ordinal);
-        Assert.DoesNotContain("POSTE-01", json, StringComparison.Ordinal);
+        Assert.Contains("\"attributes\":{\"disk.mediaType\":\"SSD\"}", json, StringComparison.Ordinal);
+        Assert.Contains("\"hostName\":\"POSTE-01\"", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"attributes\":{}", json, StringComparison.Ordinal);
     }
 
     [Fact]

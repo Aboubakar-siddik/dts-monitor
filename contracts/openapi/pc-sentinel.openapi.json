@@ -2,13 +2,15 @@
   "openapi": "3.1.0",
   "info": {
     "title": "PC Sentinel — contrats Edge et Cloud",
-    "version": "0.2.0",
-    "description": "Revue 2.12. Contrats métier pour validation, hôtes fictifs. L’identité humaine et la gestion des certificats relèvent de services distincts à qualifier. Aucune fonctionnalité n’est déployée.",
+    "version": "0.3.0",
+    "description": "Revue 2.12, complétée en 4.4 (C1, C2). Contrats métier pour validation, hôtes fictifs. L’identité humaine et la gestion des certificats relèvent de services distincts à qualifier. Aucune fonctionnalité n’est déployée.",
     "x-design-decisions": {
       "A": "Révision atomique et ETag fort pour les versions modifiables des sites, groupes et organisations.",
       "B1": "Registre des invitations de rattachement distinct de celui des invitations d’agents.",
       "B2": "Registre de rejeu des écritures humaines propre à chaque serveur.",
-      "S3": "Journal hors entreprise distinct du journal métier. Ne jamais journaliser une preuve ou un secret."
+      "S3": "Journal hors entreprise distinct du journal métier. Ne jamais journaliser une preuve ou un secret.",
+      "C1": "Nom d’hôte facultatif dans le relevé d’inventaire.",
+      "C2": "Attributs complémentaires facultatifs et bornés pour chaque élément d’inventaire."
     }
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
@@ -6791,6 +6793,19 @@
               "critical",
               "unknown"
             ]
+          },
+          "attributes": {
+            "type": "object",
+            "description": "Attributs complémentaires par catégorie, par exemple cpu.cores (C2, contrat 0.3.0).",
+            "maxProperties": 20,
+            "propertyNames": {
+              "pattern": "^[a-z][a-zA-Z]*\\.[a-z][a-zA-Z0-9]*$"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
           }
         },
         "required": [
@@ -6813,6 +6828,12 @@
               "partial",
               "complete"
             ]
+          },
+          "hostName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 63,
+            "description": "Nom d’hôte du poste (C1, contrat 0.3.0)."
           },
           "items": {
             "type": "array",

@@ -74,12 +74,26 @@ internal static class AgentExamples
                         {
                             ObservedAt = Moment,
                             Coverage = InventoryCoverage.Partial,
+                            HostName = "POSTE-EXEMPLE-01",
                             Items =
                             [
                                 new InventoryItemDto { Kind = InventoryItemKind.System, Label = "Windows 11 Professionnel", Version = "10.0.26100" },
-                                new InventoryItemDto { Kind = InventoryItemKind.Cpu, Label = "Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz", Manufacturer = "GenuineIntel" },
+                                new InventoryItemDto
+                                {
+                                    Kind = InventoryItemKind.Cpu,
+                                    Label = "Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz",
+                                    Manufacturer = "GenuineIntel",
+                                    Attributes = new SortedDictionary<string, string>(StringComparer.Ordinal) { ["cpu.cores"] = "4", ["cpu.logicalProcessors"] = "8", ["cpu.maxClockMHz"] = "1992" },
+                                },
                                 new InventoryItemDto { Kind = InventoryItemKind.Disk, Label = "Disque SSD", CapacityBytes = 256_060_514_304, Health = InventoryHealth.Unknown },
-                                new InventoryItemDto { Kind = InventoryItemKind.Network, Label = "Wi-Fi", Mac = "00-11-22-33-44-55", Addresses = ["192.168.1.25", "fe80::1"] },
+                                new InventoryItemDto
+                                {
+                                    Kind = InventoryItemKind.Network,
+                                    Label = "Wi-Fi",
+                                    Mac = "00-11-22-33-44-55",
+                                    Addresses = ["192.168.1.25", "fe80::1"],
+                                    Attributes = new SortedDictionary<string, string>(StringComparer.Ordinal) { ["network.dnsServers"] = "192.168.1.1", ["network.gateways"] = "192.168.1.1", ["network.status"] = "up" },
+                                },
                                 new InventoryItemDto { Kind = InventoryItemKind.Software, Label = "Application d'exemple", Manufacturer = "Editeur fictif", Version = "1.2.3" },
                             ],
                         },

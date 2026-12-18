@@ -8,3 +8,4 @@
 | 0004 | [V1–V3 · Socle de versions](0004-socle-versions.md) | Acceptée |
 | 0005 | [N1 · Langues et nommage](0005-langues-et-nommage.md) | Acceptée |
 | 0006 | [A1–A6 · Décisions techniques de l’agent Windows](0006-decisions-agent-windows.md) | Acceptée |
+| 0007 | [C1–C2 · Contrat 0.3.0 : nom d’hôte et attributs d’inventaire](0007-contrat-0-3-0-inventaire.md) | Acceptée |

@@ -85,6 +85,9 @@ public sealed record InventorySnapshotDto
     /// <summary>Couverture du relevé.</summary>
     public required InventoryCoverage Coverage { get; init; }
 
+    /// <summary>Nom d'hôte du poste (contrat 0.3.0).</summary>
+    public string? HostName { get; init; }
+
     /// <summary>Éléments relevés, au plus 2000.</summary>
     public required IReadOnlyList<InventoryItemDto> Items { get; init; }
 }
@@ -119,6 +122,9 @@ public sealed record InventoryItemDto
 
     /// <summary>État de santé déclaré.</summary>
     public InventoryHealth? Health { get; init; }
+
+    /// <summary>Attributs complémentaires, au plus 20 (contrat 0.3.0).</summary>
+    public IReadOnlyDictionary<string, string>? Attributes { get; init; }
 }
 
 /// <summary>Résultats d'un envoi de lots (schéma <c>BatchResult</c>).</summary>

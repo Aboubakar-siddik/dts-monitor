@@ -44,10 +44,7 @@ public static class AgentContractMapper
         };
     }
 
-    /// <summary>
-    /// Convertit un lot d'inventaire. Le contrat 0.2.0 ne transmet ni le nom du poste ni les attributs
-    /// complémentaires : ils restent conservés par l'agent (voir la proposition d'évolution du contrat, tâche 4.4).
-    /// </summary>
+    /// <summary>Convertit un lot d'inventaire.</summary>
     /// <param name="batch">Lot à convertir.</param>
     /// <returns>Lot au format du contrat.</returns>
     public static LocalBatchDto ToDto(InventoryBatch batch)
@@ -71,11 +68,12 @@ public static class AgentContractMapper
         {
             ObservedAt = snapshot.ObservedAt,
             Coverage = snapshot.Coverage == Domain.Inventory.InventoryCoverage.Complete ? Contracts.Agent.InventoryCoverage.Complete : Contracts.Agent.InventoryCoverage.Partial,
+            HostName = snapshot.HostName,
             Items = snapshot.Items.Select(ToDto).ToArray(),
         };
     }
 
-    /// <summary>Convertit un élément d'inventaire (les attributs complémentaires ne sont pas transmis en 0.2.0).</summary>
+    /// <summary>Convertit un élément d'inventaire, attributs complémentaires compris.</summary>
     /// <param name="item">Élément à convertir.</param>
     /// <returns>Élément au format du contrat.</returns>
     public static InventoryItemDto ToDto(InventoryItem item)
@@ -92,6 +90,7 @@ public static class AgentContractMapper
             Mac = item.Mac,
             Addresses = item.Addresses.Count == 0 ? null : item.Addresses,
             Health = item.Health is { } health ? ToContract(health) : null,
+            Attributes = item.Attributes.Count == 0 ? null : item.Attributes,
         };
     }
 

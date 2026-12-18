@@ -1175,12 +1175,18 @@ export interface components {
             addresses?: string[];
             /** @enum {string} */
             health?: "normal" | "degraded" | "critical" | "unknown";
+            /** @description Attributs complémentaires par catégorie, par exemple cpu.cores (C2, contrat 0.3.0). */
+            attributes?: {
+                [key: string]: string;
+            };
         };
         Inventory: {
             /** Format: date-time */
             observedAt: string;
             /** @enum {string} */
             coverage: "partial" | "complete";
+            /** @description Nom d’hôte du poste (C1, contrat 0.3.0). */
+            hostName?: string;
             items: components["schemas"]["InventoryItem"][];
         };
         Measurements: {

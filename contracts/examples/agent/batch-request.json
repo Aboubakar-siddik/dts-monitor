@@ -50,6 +50,7 @@
         "snapshot": {
           "observedAt": "2026-12-18T08:00:00Z",
           "coverage": "partial",
+          "hostName": "POSTE-EXEMPLE-01",
           "items": [
             {
               "kind": "system",
@@ -59,7 +60,12 @@
             {
               "kind": "cpu",
               "label": "Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz",
-              "manufacturer": "GenuineIntel"
+              "manufacturer": "GenuineIntel",
+              "attributes": {
+                "cpu.cores": "4",
+                "cpu.logicalProcessors": "8",
+                "cpu.maxClockMHz": "1992"
+              }
             },
             {
               "kind": "disk",
@@ -74,7 +80,12 @@
               "addresses": [
                 "192.168.1.25",
                 "fe80::1"
-              ]
+              ],
+              "attributes": {
+                "network.dnsServers": "192.168.1.1",
+                "network.gateways": "192.168.1.1",
+                "network.status": "up"
+              }
             },
             {
               "kind": "software",

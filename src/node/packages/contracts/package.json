@@ -1,6 +1,6 @@
 {
   "name": "@pc-sentinel/contracts",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "commonjs",
   "description": "Types TypeScript générés depuis le contrat OpenAPI de référence.",

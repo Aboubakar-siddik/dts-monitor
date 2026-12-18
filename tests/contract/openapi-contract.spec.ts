@@ -103,6 +103,11 @@ describe('contrat OpenAPI de référence', () => {
     ],
   };
 
+  const diskItem = { kind: 'disk', label: 'Disque système' };
+  const tooManyAttributes = Object.fromEntries(
+    Array.from({ length: 21 }, (_unused, index) => [`disk.extra${index}`, 'x']),
+  );
+
   const cases: Array<[label: string, schemaName: string, value: unknown, expected: boolean]> = [
     ['un zéro réellement mesuré', 'Reading', reading, true],
     ['une température indisponible', 'Unavailable', unavailable, true],
@@ -125,6 +130,30 @@ describe('contrat OpenAPI de référence', () => {
       'un identifiant réseau ajouté à un agrégat partagé',
       'SharedAggregate',
       { ...aggregate, mac: 'x' },
+      false,
+    ],
+    [
+      'des attributs d’inventaire valides',
+      'InventoryItem',
+      { ...diskItem, attributes: { 'disk.mediaType': 'SSD', 'disk.busType': 'NVMe' } },
+      true,
+    ],
+    [
+      'une clé d’attribut mal formée',
+      'InventoryItem',
+      { ...diskItem, attributes: { MediaType: 'SSD' } },
+      false,
+    ],
+    [
+      'plus de 20 attributs',
+      'InventoryItem',
+      { ...diskItem, attributes: tooManyAttributes },
+      false,
+    ],
+    [
+      'une valeur d’attribut vide',
+      'InventoryItem',
+      { ...diskItem, attributes: { 'disk.mediaType': '' } },
       false,
     ],
     [

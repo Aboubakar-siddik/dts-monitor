@@ -1,6 +1,6 @@
 # PC Sentinel · 4.4 — Inventaire matériel et logiciel
 
-**Tâche réalisée le 18/12/2026, à valider. Contient une proposition d’évolution du contrat (C1, C2).**
+**Tâche réalisée et validée le 18/12/2026. Évolution du contrat C1, C2 acceptée et appliquée (contrat 0.3.0, voir `docs/decisions/0007-contrat-0-3-0-inventaire.md`).**
 
 ## 1. Architecture
 
