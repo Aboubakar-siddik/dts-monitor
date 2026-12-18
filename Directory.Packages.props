@@ -1,0 +1,9 @@
+<Project>
+  <!-- Versions NuGet centralisées. Aucun paquet n'est encore retenu :
+       chaque ajout suit la qualification de licence et de compatibilité (phase 3.5). -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+  </ItemGroup>
+</Project>

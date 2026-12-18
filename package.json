@@ -1,0 +1,13 @@
+{
+  "name": "pc-sentinel",
+  "private": true,
+  "description": "PC Sentinel — espaces de travail TypeScript (serveur local, Cloud, interfaces Web)",
+  "workspaces": [
+    "src/node/apps/*",
+    "src/node/packages/*"
+  ],
+  "engines": {
+    "node": ">=26.0.0 <27.0.0",
+    "npm": ">=11.0.0"
+  }
+}

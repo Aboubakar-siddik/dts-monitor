@@ -1,0 +1,50 @@
+# --- .NET ---
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+*.nupkg
+*.snupkg
+artifacts/
+
+# --- Node.js / TypeScript ---
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# --- Secrets : jamais dans le dépôt ---
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.pem
+*.snk
+secrets/
+
+# --- Bases locales et journaux ---
+*.db
+*.sqlite
+*.sqlite3
+*-wal
+*-shm
+*.log
+logs/
+
+# --- Sorties des installateurs ---
+deploy/**/out/
+
+# --- Éditeurs et système ---
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
