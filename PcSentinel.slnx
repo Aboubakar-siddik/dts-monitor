@@ -12,6 +12,7 @@
     <Project Path="src/windows/PcSentinel.Windows.LocalChannel/PcSentinel.Windows.LocalChannel.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/windows/PcSentinel.Agent.Domain.Tests/PcSentinel.Agent.Domain.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Architecture.Tests/PcSentinel.Architecture.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Contracts.Tests/PcSentinel.Contracts.Tests.csproj" />
   </Folder>

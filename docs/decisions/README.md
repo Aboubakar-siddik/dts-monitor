@@ -7,3 +7,4 @@
 | 0003 | [D3 · Hébergement sur GitHub](0003-hebergement-github.md) | Acceptée |
 | 0004 | [V1–V3 · Socle de versions](0004-socle-versions.md) | Acceptée |
 | 0005 | [N1 · Langues et nommage](0005-langues-et-nommage.md) | Acceptée |
+| 0006 | [A1–A6 · Décisions techniques de l’agent Windows](0006-decisions-agent-windows.md) | Acceptée |
