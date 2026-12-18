@@ -1,7 +1,12 @@
 using PcSentinel.Agent.Domain.Batches;
 using PcSentinel.Agent.Domain.Delivery;
+using PcSentinel.Agent.Domain.Inventory;
 using PcSentinel.Agent.Domain.Observations;
 using PcSentinel.Contracts.Agent;
+using ContractHealth = PcSentinel.Contracts.Agent.InventoryHealth;
+using ContractItemKind = PcSentinel.Contracts.Agent.InventoryItemKind;
+using DomainHealth = PcSentinel.Agent.Domain.Inventory.InventoryHealth;
+using DomainItemKind = PcSentinel.Agent.Domain.Inventory.InventoryItemKind;
 
 namespace PcSentinel.Agent.Infrastructure.Transport;
 
@@ -39,10 +44,72 @@ public static class AgentContractMapper
         };
     }
 
+    /// <summary>
+    /// Convertit un lot d'inventaire. Le contrat 0.2.0 ne transmet ni le nom du poste ni les attributs
+    /// complémentaires : ils restent conservés par l'agent (voir la proposition d'évolution du contrat, tâche 4.4).
+    /// </summary>
+    /// <param name="batch">Lot à convertir.</param>
+    /// <returns>Lot au format du contrat.</returns>
+    public static LocalBatchDto ToDto(InventoryBatch batch)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        return new LocalBatchDto
+        {
+            Id = batch.Id.Value,
+            Sequence = batch.Sequence,
+            Payload = new InventoryPayloadDto { Snapshot = ToDto(batch.Snapshot) },
+        };
+    }
+
+    /// <summary>Convertit un relevé d'inventaire.</summary>
+    /// <param name="snapshot">Relevé à convertir.</param>
+    /// <returns>Relevé au format du contrat.</returns>
+    public static InventorySnapshotDto ToDto(InventorySnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        return new InventorySnapshotDto
+        {
+            ObservedAt = snapshot.ObservedAt,
+            Coverage = snapshot.Coverage == Domain.Inventory.InventoryCoverage.Complete ? Contracts.Agent.InventoryCoverage.Complete : Contracts.Agent.InventoryCoverage.Partial,
+            Items = snapshot.Items.Select(ToDto).ToArray(),
+        };
+    }
+
+    /// <summary>Convertit un élément d'inventaire (les attributs complémentaires ne sont pas transmis en 0.2.0).</summary>
+    /// <param name="item">Élément à convertir.</param>
+    /// <returns>Élément au format du contrat.</returns>
+    public static InventoryItemDto ToDto(InventoryItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return new InventoryItemDto
+        {
+            Kind = ToContract(item.Kind),
+            Label = item.Label,
+            Manufacturer = item.Manufacturer,
+            Version = item.Version,
+            Serial = item.Serial,
+            CapacityBytes = item.CapacityBytes,
+            Mac = item.Mac,
+            Addresses = item.Addresses.Count == 0 ? null : item.Addresses,
+            Health = item.Health is { } health ? ToContract(health) : null,
+        };
+    }
+
+    /// <summary>Convertit un lot de mesures ou d'inventaire.</summary>
+    /// <param name="batch">Lot à convertir.</param>
+    /// <returns>Lot au format du contrat.</returns>
+    public static LocalBatchDto ToDto(LocalBatch batch) => batch switch
+    {
+        MeasurementBatch measurements => ToDto(measurements),
+        InventoryBatch inventory => ToDto(inventory),
+        null => throw new ArgumentNullException(nameof(batch)),
+        _ => throw new ArgumentException($"Type de lot non pris en charge : {batch.GetType().Name}.", nameof(batch)),
+    };
+
     /// <summary>Prépare une enveloppe d'envoi.</summary>
     /// <param name="batches">Entre 1 et 50 lots d'identifiants distincts.</param>
     /// <returns>Enveloppe au format du contrat.</returns>
-    public static BatchRequestDto ToRequest(IReadOnlyCollection<MeasurementBatch> batches)
+    public static BatchRequestDto ToRequest(IReadOnlyCollection<LocalBatch> batches)
     {
         ArgumentNullException.ThrowIfNull(batches);
         if (batches.Count is 0 or > BatchRequestDto.MaxBatches)
@@ -147,6 +214,29 @@ public static class AgentContractMapper
         Metric.GpuUsage => MetricName.GpuUsage,
         Metric.Temperature => MetricName.Temperature,
         _ => throw new ArgumentOutOfRangeException(nameof(metric), metric, "Indicateur sans correspondance dans le contrat."),
+    };
+
+    private static ContractItemKind ToContract(DomainItemKind kind) => kind switch
+    {
+        DomainItemKind.System => ContractItemKind.System,
+        DomainItemKind.Cpu => ContractItemKind.Cpu,
+        DomainItemKind.Memory => ContractItemKind.Memory,
+        DomainItemKind.Board => ContractItemKind.Board,
+        DomainItemKind.Gpu => ContractItemKind.Gpu,
+        DomainItemKind.Disk => ContractItemKind.Disk,
+        DomainItemKind.Volume => ContractItemKind.Volume,
+        DomainItemKind.Network => ContractItemKind.Network,
+        DomainItemKind.Software => ContractItemKind.Software,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Catégorie sans correspondance dans le contrat."),
+    };
+
+    private static ContractHealth ToContract(DomainHealth health) => health switch
+    {
+        DomainHealth.Normal => ContractHealth.Normal,
+        DomainHealth.Degraded => ContractHealth.Degraded,
+        DomainHealth.Critical => ContractHealth.Critical,
+        DomainHealth.Unknown => ContractHealth.Unknown,
+        _ => throw new ArgumentOutOfRangeException(nameof(health), health, "État de santé sans correspondance dans le contrat."),
     };
 
     private static UnitName ToContract(MeasurementUnit unit) => unit switch
