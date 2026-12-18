@@ -1,0 +1,90 @@
+{
+  "batches": [
+    {
+      "id": "8f7d67c2-c6b4-453d-a12a-f643e43c4601",
+      "sequence": "41",
+      "schemaVersion": 1,
+      "payload": {
+        "kind": "measurements",
+        "observations": [
+          {
+            "metric": "cpu.usage",
+            "component": "system",
+            "measuredAt": "2026-12-18T08:00:00Z",
+            "unit": "percent",
+            "quality": "valid",
+            "value": 0
+          },
+          {
+            "metric": "memory.available",
+            "component": "system",
+            "measuredAt": "2026-12-18T08:00:00Z",
+            "unit": "bytes",
+            "quality": "valid",
+            "value": 6442450944
+          },
+          {
+            "metric": "network.rx",
+            "component": "Wi-Fi",
+            "measuredAt": "2026-12-18T08:00:00Z",
+            "unit": "bytesPerSecond",
+            "quality": "valid",
+            "value": 1250.5
+          },
+          {
+            "metric": "temperature",
+            "component": "cpu0",
+            "measuredAt": "2026-12-18T08:00:00Z",
+            "unit": "celsius",
+            "quality": "unsupported"
+          }
+        ]
+      }
+    },
+    {
+      "id": "83c92654-a60f-4206-8bbf-7a71d2846238",
+      "sequence": "42",
+      "schemaVersion": 1,
+      "payload": {
+        "kind": "inventory",
+        "snapshot": {
+          "observedAt": "2026-12-18T08:00:00Z",
+          "coverage": "partial",
+          "items": [
+            {
+              "kind": "system",
+              "label": "Windows 11 Professionnel",
+              "version": "10.0.26100"
+            },
+            {
+              "kind": "cpu",
+              "label": "Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz",
+              "manufacturer": "GenuineIntel"
+            },
+            {
+              "kind": "disk",
+              "label": "Disque SSD",
+              "capacityBytes": "256060514304",
+              "health": "unknown"
+            },
+            {
+              "kind": "network",
+              "label": "Wi-Fi",
+              "mac": "00-11-22-33-44-55",
+              "addresses": [
+                "192.168.1.25",
+                "fe80::1"
+              ]
+            },
+            {
+              "kind": "software",
+              "label": "Application d'exemple",
+              "manufacturer": "Editeur fictif",
+              "version": "1.2.3"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

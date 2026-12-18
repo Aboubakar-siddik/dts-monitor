@@ -1,0 +1,13 @@
+{
+  "requestId": "0b3c2a7e-5d1f-4e8a-9c6b-1f2e3d4c5b6a",
+  "installationId": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+  "assetId": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "assetNumber": "GAR-PC-0001",
+  "certificate": "-----BEGIN CERTIFICATE-----\nEXEMPLE FICTIF\n-----END CERTIFICATE-----",
+  "policy": {
+    "revision": 3,
+    "heartbeatSeconds": 30,
+    "sampleSeconds": 60,
+    "inventoryHours": 24
+  }
+}

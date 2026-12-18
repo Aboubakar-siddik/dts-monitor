@@ -1,0 +1,7 @@
+{
+  "type": "urn:pc-sentinel:problem:invalid-certificate",
+  "title": "Certificat refusé",
+  "status": 401,
+  "code": "INVALID_CERTIFICATE",
+  "traceId": "59ddd72d-7af5-4b7d-8aa8-619600f1a6c8"
+}

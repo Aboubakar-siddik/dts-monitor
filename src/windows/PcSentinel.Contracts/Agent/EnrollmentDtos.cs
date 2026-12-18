@@ -1,0 +1,46 @@
+namespace PcSentinel.Contracts.Agent;
+
+/// <summary>Demande d'enrôlement (schéma <c>EnrollmentRequest</c>).</summary>
+public sealed record EnrollmentRequestDto
+{
+    /// <summary>Référence stable de la demande, réutilisée en cas de reprise.</summary>
+    public required Guid RequestId { get; init; }
+
+    /// <summary>Code d'invitation temporaire ; jamais conservé par l'agent.</summary>
+    public required string InvitationCode { get; init; }
+
+    /// <summary>Demande de certificat au format PEM.</summary>
+    public required string CertificateRequest { get; init; }
+}
+
+/// <summary>Reprise d'une demande d'enrôlement (schéma <c>ResumeRequest</c>).</summary>
+public sealed record ResumeRequestDto
+{
+    /// <summary>Référence de la demande initiale.</summary>
+    public required Guid RequestId { get; init; }
+
+    /// <summary>Preuve de possession de la clé de la demande initiale.</summary>
+    public required string Proof { get; init; }
+}
+
+/// <summary>Résultat d'un enrôlement (schéma <c>Enrollment</c>).</summary>
+public sealed record EnrollmentDto
+{
+    /// <summary>Référence de la demande.</summary>
+    public required Guid RequestId { get; init; }
+
+    /// <summary>Identifiant attribué à l'installation.</summary>
+    public required Guid InstallationId { get; init; }
+
+    /// <summary>Identifiant du bien rattaché.</summary>
+    public required Guid AssetId { get; init; }
+
+    /// <summary>Numéro d'inventaire lisible.</summary>
+    public required string AssetNumber { get; init; }
+
+    /// <summary>Certificat délivré au format PEM.</summary>
+    public required string Certificate { get; init; }
+
+    /// <summary>Politique de collecte initiale.</summary>
+    public required CollectionPolicyDto Policy { get; init; }
+}

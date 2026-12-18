@@ -1,0 +1,6 @@
+{
+  "revision": 3,
+  "heartbeatSeconds": 30,
+  "sampleSeconds": 60,
+  "inventoryHours": 24
+}

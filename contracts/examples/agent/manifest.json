@@ -1,0 +1,13 @@
+{
+  "enrollment-request.json": "EnrollmentRequest",
+  "resume-request.json": "ResumeRequest",
+  "enrollment.json": "Enrollment",
+  "collection-policy.json": "CollectionPolicy",
+  "heartbeat.json": "Heartbeat",
+  "contact.json": "Contact",
+  "policy-result.json": "ApplicationResult",
+  "receipt.json": "Receipt",
+  "batch-request.json": "BatchRequest",
+  "batch-result.json": "BatchResult",
+  "problem.json": "Problem"
+}
