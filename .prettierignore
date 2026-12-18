@@ -1,0 +1,10 @@
+docs/
+src/windows/
+tests/windows/
+contracts/
+**/generated/
+**/dist/
+**/bin/
+**/obj/
+**/*.md
+package-lock.json

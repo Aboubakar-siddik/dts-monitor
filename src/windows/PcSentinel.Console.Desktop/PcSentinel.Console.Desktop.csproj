@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Console de gestion du parc, reliée au serveur local par son API. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>PcSentinel.Console.Desktop</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PcSentinel.Console.Core\PcSentinel.Console.Core.csproj" />
+    <ProjectReference Include="..\PcSentinel.Contracts\PcSentinel.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,9 +1,14 @@
 <Project>
-  <!-- Versions NuGet centralisées. Aucun paquet n'est encore retenu :
-       chaque ajout suit la qualification de licence et de compatibilité (phase 3.5). -->
+  <!-- Versions NuGet centralisées. Chaque ajout suit la qualification de licence et de compatibilité.
+       Microsoft.Extensions reste aligné sur .NET 10 LTS (10.0.x). -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
 </Project>

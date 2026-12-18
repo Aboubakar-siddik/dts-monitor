@@ -2,7 +2,19 @@
 
 Plateforme de supervision, d’inventaire et de maintenance des ordinateurs Windows, avec serveur local autonome et Cloud facultatif.
 
-> **État : préparation technique (phase 3.3).** Le dépôt contient la structure et les conventions. Aucune fonctionnalité n’est encore développée.
+> **État : préparation technique (phase 3.5).** Les projets sont créés, compilent et sont testés. Aucune fonctionnalité métier n’est encore développée.
+
+## Démarrage
+
+```powershell
+dotnet build PcSentinel.slnx          # Composants Windows
+dotnet test --solution PcSentinel.slnx
+
+npm install                           # Node.js 26 requis (fichier .node-version)
+npm run typecheck
+npm test
+npm run build
+```
 
 ## Composants
 
@@ -22,6 +34,7 @@ Plateforme de supervision, d’inventaire et de maintenance des ordinateurs Wind
 | Outil | Version |
 |---|---|
 | SDK .NET | 10.0.4xx (épinglé dans `global.json`) |
+| TypeScript | 5.9 (compatibilité des outils d’analyse et de génération) |
 | Node.js | 26 LTS |
 | PostgreSQL | 18 |
 | NestJS | 12 |

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Canal nommé local entre le service de l’agent et l’interface WPF. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>PcSentinel.Windows.LocalChannel</RootNamespace>
+  </PropertyGroup>
+
+</Project>

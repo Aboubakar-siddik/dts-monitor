@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Logique de la console de parc, testable sans interface. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>PcSentinel.Console.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PcSentinel.Contracts\PcSentinel.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

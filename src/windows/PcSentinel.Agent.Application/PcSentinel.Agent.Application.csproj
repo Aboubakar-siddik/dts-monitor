@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Cas d’utilisation de l’agent. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>PcSentinel.Agent.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PcSentinel.Agent.Domain\PcSentinel.Agent.Domain.csproj" />
+    <ProjectReference Include="..\PcSentinel.Contracts\PcSentinel.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

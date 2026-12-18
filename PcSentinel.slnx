@@ -1,2 +1,18 @@
 <Solution>
+  <Folder Name="/src/">
+    <Project Path="src/windows/PcSentinel.Agent.Application/PcSentinel.Agent.Application.csproj" />
+    <Project Path="src/windows/PcSentinel.Agent.Desktop/PcSentinel.Agent.Desktop.csproj" />
+    <Project Path="src/windows/PcSentinel.Agent.Domain/PcSentinel.Agent.Domain.csproj" />
+    <Project Path="src/windows/PcSentinel.Agent.Infrastructure/PcSentinel.Agent.Infrastructure.csproj" />
+    <Project Path="src/windows/PcSentinel.Agent.Service/PcSentinel.Agent.Service.csproj" />
+    <Project Path="src/windows/PcSentinel.Console.Core/PcSentinel.Console.Core.csproj" />
+    <Project Path="src/windows/PcSentinel.Console.Desktop/PcSentinel.Console.Desktop.csproj" />
+    <Project Path="src/windows/PcSentinel.Contracts/PcSentinel.Contracts.csproj" />
+    <Project Path="src/windows/PcSentinel.ServerManager.Desktop/PcSentinel.ServerManager.Desktop.csproj" />
+    <Project Path="src/windows/PcSentinel.Windows.LocalChannel/PcSentinel.Windows.LocalChannel.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/windows/PcSentinel.Architecture.Tests/PcSentinel.Architecture.Tests.csproj" />
+    <Project Path="tests/windows/PcSentinel.Contracts.Tests/PcSentinel.Contracts.Tests.csproj" />
+  </Folder>
 </Solution>

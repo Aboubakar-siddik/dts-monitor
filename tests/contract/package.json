@@ -1,0 +1,15 @@
+{
+  "name": "@pc-sentinel/contract-tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Validation du contrat OpenAPI de référence et de ses exemples.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  }
+}

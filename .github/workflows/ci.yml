@@ -1,0 +1,57 @@
+# Intégration continue PC Sentinel.
+# Préparé en phase 3.5 ; exécuté par GitHub Actions après l'envoi du dépôt sur GitHub.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows (.NET 10, WPF)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Restauration
+        run: dotnet restore PcSentinel.slnx
+      - name: Compilation (avertissements bloquants)
+        run: dotnet build PcSentinel.slnx --no-restore --configuration Release
+      - name: Tests
+        run: dotnet test --solution PcSentinel.slnx --no-build --configuration Release
+
+  typescript:
+    name: TypeScript (Node 26)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Installation reproductible
+        run: npm ci --no-audit
+      - name: Types générés à jour avec le contrat
+        run: |
+          npm run contracts:generate
+          git diff --exit-code -- src/node/packages/contracts/src/generated
+      - name: Formatage
+        run: npm run format:check
+      - name: Analyse statique
+        run: npm run lint
+      - name: Vérification des types
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Compilation
+        run: npm run build
