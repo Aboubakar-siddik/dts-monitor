@@ -2,7 +2,7 @@
 
 Plateforme de supervision, d’inventaire et de maintenance des ordinateurs Windows, avec serveur local autonome et Cloud facultatif.
 
-> **État : préparation technique (phase 3.5).** Les projets sont créés, compilent et sont testés. Aucune fonctionnalité métier n’est encore développée.
+> **État : préparation technique terminée (phase 3.7).** Les projets compilent et sont testés depuis un clone neuf ; bases de développement prêtes. Aucune fonctionnalité métier n’est encore développée.
 
 ## Démarrage
 
