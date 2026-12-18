@@ -23,6 +23,7 @@ namespace PcSentinel.Contracts.Agent;
 [JsonSerializable(typeof(ApplicationResultDto))]
 [JsonSerializable(typeof(ReceiptDto))]
 [JsonSerializable(typeof(BatchRequestDto))]
+[JsonSerializable(typeof(LocalBatchDto))]
 [JsonSerializable(typeof(BatchResultDto))]
 [JsonSerializable(typeof(ProblemDto))]
 public sealed partial class AgentJsonContext : JsonSerializerContext;

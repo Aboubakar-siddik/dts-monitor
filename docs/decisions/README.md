@@ -9,3 +9,4 @@
 | 0005 | [N1 · Langues et nommage](0005-langues-et-nommage.md) | Acceptée |
 | 0006 | [A1–A6 · Décisions techniques de l’agent Windows](0006-decisions-agent-windows.md) | Acceptée |
 | 0007 | [C1–C2 · Contrat 0.3.0 : nom d’hôte et attributs d’inventaire](0007-contrat-0-3-0-inventaire.md) | Acceptée |
+| 0008 | [D1–D2 · File durable de l’agent : séquence attribuée et dernier inventaire](0008-file-durable-agent.md) | Acceptée |
