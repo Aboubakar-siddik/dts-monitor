@@ -5,6 +5,7 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <RootNamespace>PcSentinel.Agent.Infrastructure.Tests</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Tests : pas de documentation XML exigée (CS1591) ; noms de tests lisibles
          avec des tirets bas autorisés (CA1707). -->
     <NoWarn>$(NoWarn);CS1591;CA1707</NoWarn>
