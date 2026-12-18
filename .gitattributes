@@ -1,5 +1,6 @@
-# Normalisation des fins de ligne dans le dépôt
-* text=auto
+# Fins de ligne : LF dans le dépôt et dans les copies de travail, quel que soit le réglage
+# core.autocrlf du poste (les outils de formatage exigent LF). Exceptions Windows ci-dessous.
+* text=auto eol=lf
 
 # Scripts Windows : fins de ligne CRLF
 *.ps1 text eol=crlf
