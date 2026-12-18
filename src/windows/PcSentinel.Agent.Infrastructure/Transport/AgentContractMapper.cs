@@ -2,6 +2,7 @@ using PcSentinel.Agent.Domain.Batches;
 using PcSentinel.Agent.Domain.Delivery;
 using PcSentinel.Agent.Domain.Inventory;
 using PcSentinel.Agent.Domain.Observations;
+using PcSentinel.Agent.Domain.Policies;
 using PcSentinel.Contracts.Agent;
 using ContractHealth = PcSentinel.Contracts.Agent.InventoryHealth;
 using ContractItemKind = PcSentinel.Contracts.Agent.InventoryItemKind;
@@ -13,6 +14,27 @@ namespace PcSentinel.Agent.Infrastructure.Transport;
 /// <summary>Conversion entre le domaine de l'agent et les modèles d'échange du contrat.</summary>
 public static class AgentContractMapper
 {
+    /// <summary>Convertit une décision sur une politique en résultat d'application (schéma <c>ApplicationResult</c>).</summary>
+    /// <param name="decision">Décision de l'agent.</param>
+    /// <returns>Résultat à transmettre au serveur.</returns>
+    public static ApplicationResultDto ToDto(PolicyDecision decision)
+    {
+        ArgumentNullException.ThrowIfNull(decision);
+        if (decision.Revision < 1)
+        {
+            // Le contrat exige une révision positive : une politique reçue sans révision valide est une violation
+            // du contrat, signalée à la réception (tâche 4.7) et non par un résultat d'application.
+            throw new ArgumentException("Une décision sans révision valide ne peut pas être transmise.", nameof(decision));
+        }
+
+        return new ApplicationResultDto
+        {
+            Revision = decision.Revision,
+            Status = decision.Applied ? PolicyApplicationStatus.Applied : PolicyApplicationStatus.Rejected,
+            Code = decision.RejectionCode,
+        };
+    }
+
     /// <summary>Convertit une observation du domaine.</summary>
     /// <param name="observation">Observation à convertir.</param>
     /// <returns>Modèle d'échange ; la valeur n'est renseignée que pour une mesure valide.</returns>
