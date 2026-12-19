@@ -96,4 +96,10 @@ public interface IEdgeAgentClient
     /// <param name="cancellationToken">Annulation.</param>
     /// <returns>Accusé.</returns>
     Task<EdgeResponse<ReceiptDto>> RecordPolicyResultAsync(PolicyDecision decision, CancellationToken cancellationToken);
+
+    /// <summary>Renouvelle le certificat de l'installation avec une nouvelle clé (E2).</summary>
+    /// <param name="request">Demande de certificat pour la nouvelle clé.</param>
+    /// <param name="cancellationToken">Annulation.</param>
+    /// <returns>Nouveau certificat.</returns>
+    Task<EdgeResponse<RenewedCertificateDto>> RenewCertificateAsync(RenewalRequestDto request, CancellationToken cancellationToken);
 }

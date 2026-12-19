@@ -1,7 +1,11 @@
 {
   "enrollment-request.json": "EnrollmentRequest",
+  "challenge-request.json": "ChallengeRequest",
+  "challenge.json": "Challenge",
   "resume-request.json": "ResumeRequest",
   "enrollment.json": "Enrollment",
+  "renewal-request.json": "RenewalRequest",
+  "renewed-certificate.json": "RenewedCertificate",
   "collection-policy.json": "CollectionPolicy",
   "heartbeat.json": "Heartbeat",
   "contact.json": "Contact",

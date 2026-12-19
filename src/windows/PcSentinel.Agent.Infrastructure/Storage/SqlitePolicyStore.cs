@@ -41,15 +41,7 @@ public sealed class SqlitePolicyStore : IPolicyStore
             throw new ArgumentException("La politique locale par défaut n'est pas enregistrée.", nameof(policy));
         }
 
-        var parameters = JsonSerializer.Serialize(
-            new CollectionPolicyDto
-            {
-                Revision = policy.Revision,
-                HeartbeatSeconds = (int)policy.Heartbeat.TotalSeconds,
-                SampleSeconds = (int)policy.Sample.TotalSeconds,
-                InventoryHours = (int)policy.Inventory.TotalHours,
-            },
-            AgentJsonContext.Default.CollectionPolicyDto);
+        var parameters = Serialize(policy);
 
         await _database.GuardAsync(async () =>
         {
@@ -82,6 +74,20 @@ public sealed class SqlitePolicyStore : IPolicyStore
             return 0;
         }).ConfigureAwait(false);
     }
+
+    /// <summary>Paramètres enregistrés d'une politique (format du contrat <c>CollectionPolicy</c>).</summary>
+    /// <param name="policy">Politique.</param>
+    /// <returns>Document JSON.</returns>
+    internal static string Serialize(CollectionPolicy policy) =>
+        JsonSerializer.Serialize(
+            new CollectionPolicyDto
+            {
+                Revision = policy.Revision,
+                HeartbeatSeconds = (int)policy.Heartbeat.TotalSeconds,
+                SampleSeconds = (int)policy.Sample.TotalSeconds,
+                InventoryHours = (int)policy.Inventory.TotalHours,
+            },
+            AgentJsonContext.Default.CollectionPolicyDto);
 
     /// <summary>Charge la politique active.</summary>
     /// <param name="cancellationToken">Annulation.</param>

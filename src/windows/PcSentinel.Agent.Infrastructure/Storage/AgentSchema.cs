@@ -1,7 +1,7 @@
 namespace PcSentinel.Agent.Infrastructure.Storage;
 
 /// <summary>
-/// Migrations du schéma SQLite du poste (dictionnaire 2.12 révisé par D1 et D2). Une migration publiée n'est
+/// Migrations du schéma SQLite du poste (dictionnaire 2.12 révisé par D1, D2 puis ADR 0009). Une migration publiée n'est
 /// jamais modifiée : toute évolution ajoute une nouvelle entrée.
 /// </summary>
 internal static class AgentSchema
@@ -81,6 +81,12 @@ internal static class AgentSchema
             empreinte TEXT NOT NULL CHECK (length(empreinte) BETWEEN 1 AND 128),
             mis_en_file_le INTEGER NOT NULL
         ) STRICT;
+        """,
+        """
+        ALTER TABLE installation ADD COLUMN empreinte_serveur TEXT CHECK (empreinte_serveur IS NULL OR (length(empreinte_serveur) = 64 AND empreinte_serveur NOT GLOB '*[^0-9A-F]*'));
+        ALTER TABLE installation ADD COLUMN certificat TEXT CHECK (certificat IS NULL OR length(certificat) BETWEEN 1 AND 32768);
+        ALTER TABLE installation ADD COLUMN certificat_expire_le INTEGER;
+        ALTER TABLE demande ADD COLUMN empreinte_serveur TEXT CHECK (empreinte_serveur IS NULL OR (length(empreinte_serveur) = 64 AND empreinte_serveur NOT GLOB '*[^0-9A-F]*'));
         """,
     ];
 }

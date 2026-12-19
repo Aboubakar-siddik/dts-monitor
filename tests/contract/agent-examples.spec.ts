@@ -36,9 +36,11 @@ addFormats(ajv);
 ajv.addVocabulary(['example']);
 ajv.addSchema({ $id: SCHEMA_ID, $defs: rewriteReferences(contract.components.schemas) });
 
-/** Schémas des six opérations de l'agent (requêtes et réponses) et de l'erreur normalisée. */
+/** Schémas des huit opérations de l'agent (requêtes et réponses) et de l'erreur normalisée (contrat 0.4.0). */
 const agentSchemas = [
   'EnrollmentRequest',
+  'ChallengeRequest',
+  'Challenge',
   'ResumeRequest',
   'Enrollment',
   'CollectionPolicy',
@@ -48,6 +50,8 @@ const agentSchemas = [
   'Receipt',
   'BatchRequest',
   'BatchResult',
+  'RenewalRequest',
+  'RenewedCertificate',
   'Problem',
 ];
 

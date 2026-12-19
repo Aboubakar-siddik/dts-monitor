@@ -1,3 +1,4 @@
+using PcSentinel.Agent.Application.Enrollment;
 using PcSentinel.Agent.Application.Outbox;
 using PcSentinel.Agent.Application.Scheduling;
 using PcSentinel.Agent.Domain.Policies;
@@ -21,6 +22,7 @@ public sealed class HeartbeatJob : IScheduledJob
     private readonly IPolicyStore _policyStore;
     private readonly TimeProvider _timeProvider;
     private readonly string _agentVersion;
+    private readonly IdentityState? _identity;
     private long _lastRejectedRevision;
 
     /// <summary>Crée le travail.</summary>
@@ -31,7 +33,8 @@ public sealed class HeartbeatJob : IScheduledJob
     /// <param name="timeProvider">Horloge.</param>
     /// <param name="agentVersion">Version de l'agent (1 à 30 caractères).</param>
     /// <param name="timeout">Durée maximale d'une exécution.</param>
-    public HeartbeatJob(IEdgeAgentClient client, IDeliveryOutbox outbox, CollectionPolicyHolder policy, IPolicyStore policyStore, TimeProvider timeProvider, string agentVersion, TimeSpan timeout)
+    /// <param name="identity">Installation courante, informée d'une révocation (<c>AGENT_REVOKED</c>).</param>
+    public HeartbeatJob(IEdgeAgentClient client, IDeliveryOutbox outbox, CollectionPolicyHolder policy, IPolicyStore policyStore, TimeProvider timeProvider, string agentVersion, TimeSpan timeout, IdentityState? identity = null)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(outbox);
@@ -48,6 +51,7 @@ public sealed class HeartbeatJob : IScheduledJob
         _timeProvider = timeProvider;
         _agentVersion = agentVersion;
         Timeout = timeout;
+        _identity = identity;
     }
 
     /// <inheritdoc />
@@ -83,6 +87,12 @@ public sealed class HeartbeatJob : IScheduledJob
         var contact = await _client.RecordContactAsync(heartbeat, cancellationToken).ConfigureAwait(false);
         if (contact.Value is null)
         {
+            if (_identity is not null && contact.Failure is { } failure && DeliveryJob.IsRevocation(failure))
+            {
+                await _identity.ReportRevokedAsync(cancellationToken).ConfigureAwait(false);
+                return new JobRunReport("Installation révoquée par le serveur : réenrôlement nécessaire.", [failure.Describe()]);
+            }
+
             return new JobRunReport("Signe de vie non reçu par le serveur.", [contact.Failure?.Describe() ?? "Réponse absente."]);
         }
 

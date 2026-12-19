@@ -1,3 +1,4 @@
+using PcSentinel.Agent.Application.Enrollment;
 using PcSentinel.Agent.Application.Outbox;
 using PcSentinel.Agent.Application.Scheduling;
 using PcSentinel.Agent.Domain.Delivery;
@@ -29,6 +30,7 @@ public sealed class DeliveryJob : IScheduledJob
     private readonly IEdgeAgentClient _client;
     private readonly RetryPolicy _retryPolicy;
     private readonly TimeProvider _timeProvider;
+    private readonly IdentityState? _identity;
     private DateTimeOffset _pausedUntil = DateTimeOffset.MinValue;
     private TransportFailure? _pauseReason;
     private int _consecutiveFailures;
@@ -39,7 +41,8 @@ public sealed class DeliveryJob : IScheduledJob
     /// <param name="retryPolicy">Délais de nouvel essai.</param>
     /// <param name="timeProvider">Horloge.</param>
     /// <param name="timeout">Durée maximale d'une exécution.</param>
-    public DeliveryJob(IDeliveryOutbox outbox, IEdgeAgentClient client, RetryPolicy retryPolicy, TimeProvider timeProvider, TimeSpan timeout)
+    /// <param name="identity">Installation courante, informée d'une révocation (<c>AGENT_REVOKED</c>).</param>
+    public DeliveryJob(IDeliveryOutbox outbox, IEdgeAgentClient client, RetryPolicy retryPolicy, TimeProvider timeProvider, TimeSpan timeout, IdentityState? identity = null)
     {
         ArgumentNullException.ThrowIfNull(outbox);
         ArgumentNullException.ThrowIfNull(client);
@@ -51,6 +54,7 @@ public sealed class DeliveryJob : IScheduledJob
         _retryPolicy = retryPolicy;
         _timeProvider = timeProvider;
         Timeout = timeout;
+        _identity = identity;
     }
 
     /// <inheritdoc />
@@ -90,6 +94,11 @@ public sealed class DeliveryJob : IScheduledJob
             {
                 Pause(failure);
                 warnings.Add($"Envoi interrompu : {failure.Describe()}.");
+                if (_identity is not null && IsRevocation(failure) && await _identity.ReportRevokedAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    warnings.Add("Installation révoquée par le serveur : envoi arrêté, lots conservés, réenrôlement nécessaire.");
+                }
+
                 break;
             }
 
@@ -167,6 +176,15 @@ public sealed class DeliveryJob : IScheduledJob
 
         // Les résultats déjà obtenus sont enregistrés même si l'arrêt est demandé : un lot confirmé n'est pas renvoyé.
         await _outbox.SaveOutcomesAsync(entries.Select(entry => entry.Delivery).ToArray(), CancellationToken.None).ConfigureAwait(false);
+    }
+
+    /// <summary>Indique si un échec signale la révocation de l'installation (E4).</summary>
+    /// <param name="failure">Échec.</param>
+    /// <returns><see langword="true"/> pour un 401 portant le code <c>AGENT_REVOKED</c>.</returns>
+    public static bool IsRevocation(TransportFailure failure)
+    {
+        ArgumentNullException.ThrowIfNull(failure);
+        return failure.Kind == TransportFailureKind.Unauthorized && failure.Code == IdentityState.RevokedCode;
     }
 
     private void Pause(TransportFailure failure)

@@ -10,6 +10,7 @@ internal static class AgentExamples
 {
     private static readonly DateTimeOffset Moment = new(2026, 12, 18, 8, 0, 0, TimeSpan.Zero);
     private static readonly Guid RequestId = Guid.Parse("0b3c2a7e-5d1f-4e8a-9c6b-1f2e3d4c5b6a");
+    private const string Challenge = "q3Vb8H2nC0d9JkLm4PzR7sT1uWxY5aE6fGhIjKoQ0r8";
     private static readonly Guid FirstBatch = Guid.Parse("8f7d67c2-c6b4-453d-a12a-f643e43c4601");
     private static readonly Guid SecondBatch = Guid.Parse("83c92654-a60f-4206-8bbf-7a71d2846238");
     private static readonly Guid ThirdBatch = Guid.Parse("4b1e9f0a-2c3d-4e5f-8a9b-0c1d2e3f4a5b");
@@ -30,15 +31,32 @@ internal static class AgentExamples
             InvitationCode = "EXEMPLE-CODE-FICTIF",
             CertificateRequest = "-----BEGIN CERTIFICATE REQUEST-----\nEXEMPLE FICTIF\n-----END CERTIFICATE REQUEST-----",
         }),
-        ("resume-request.json", "ResumeRequest", new ResumeRequestDto { RequestId = RequestId, Proof = "EXEMPLE-PREUVE-FICTIVE" }),
+        ("challenge-request.json", "ChallengeRequest", new ChallengeRequestDto { RequestId = RequestId }),
+        ("challenge.json", "Challenge", new ChallengeDto { RequestId = RequestId, Challenge = Challenge, ExpiresAt = Moment.AddMinutes(2) }),
+        ("resume-request.json", "ResumeRequest", new ResumeRequestDto
+        {
+            RequestId = RequestId,
+            Challenge = Challenge,
+            Proof = "EXEMPLE_PREUVE_FICTIVE_base64url",
+        }),
         ("enrollment.json", "Enrollment", new EnrollmentDto
         {
             RequestId = RequestId,
             InstallationId = Guid.Parse("9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d"),
+            OrganizationId = Guid.Parse("2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f"),
+            EdgeId = Guid.Parse("7d8e9f0a-1b2c-4d3e-8f4a-5b6c7d8e9f0a"),
             AssetId = Guid.Parse("1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"),
             AssetNumber = "GAR-PC-0001",
             Certificate = "-----BEGIN CERTIFICATE-----\nEXEMPLE FICTIF\n-----END CERTIFICATE-----",
             Policy = Policy,
+        }),
+        ("renewal-request.json", "RenewalRequest", new RenewalRequestDto
+        {
+            CertificateRequest = "-----BEGIN CERTIFICATE REQUEST-----\nEXEMPLE FICTIF\n-----END CERTIFICATE REQUEST-----",
+        }),
+        ("renewed-certificate.json", "RenewedCertificate", new RenewedCertificateDto
+        {
+            Certificate = "-----BEGIN CERTIFICATE-----\nEXEMPLE FICTIF\n-----END CERTIFICATE-----",
         }),
         ("collection-policy.json", "CollectionPolicy", Policy),
         ("heartbeat.json", "Heartbeat", new HeartbeatDto { SentAt = Moment, AgentVersion = "0.1.0", PolicyRevision = 3, QueueDepth = 12 }),

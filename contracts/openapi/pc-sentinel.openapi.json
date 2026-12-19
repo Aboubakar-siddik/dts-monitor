@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "PC Sentinel — contrats Edge et Cloud",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "description": "Revue 2.12, complétée en 4.4 (C1, C2). Contrats métier pour validation, hôtes fictifs. L’identité humaine et la gestion des certificats relèvent de services distincts à qualifier. Aucune fonctionnalité n’est déployée.",
     "x-design-decisions": {
       "A": "Révision atomique et ETag fort pour les versions modifiables des sites, groupes et organisations.",
@@ -10,7 +10,11 @@
       "B2": "Registre de rejeu des écritures humaines propre à chaque serveur.",
       "S3": "Journal hors entreprise distinct du journal métier. Ne jamais journaliser une preuve ou un secret.",
       "C1": "Nom d’hôte facultatif dans le relevé d’inventaire.",
-      "C2": "Attributs complémentaires facultatifs et bornés pour chaque élément d’inventaire."
+      "C2": "Attributs complémentaires facultatifs et bornés pour chaque élément d’inventaire.",
+      "E1": "Reprise d’enrôlement par défi à usage unique et signature ECDSA P-256 liée à la demande, à la clé initiale et à l’ancre de confiance.",
+      "E2": "Renouvellement du certificat de l’installation par mTLS avec une nouvelle clé.",
+      "E3": "Organisation et serveur local communiqués dans la réponse d’enrôlement.",
+      "E4": "Formats PKCS#10 et PEM, clé ECDSA P-256, codes d’erreur de l’agent."
     }
   },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
@@ -93,6 +97,74 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EnrollmentRequest"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/edge/v1/enrollments/challenges": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "post": {
+        "operationId": "issueEnrollmentChallenge",
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Obtenir un défi pour reprendre une demande d’enrôlement",
+        "security": [],
+        "x-permission": "request",
+        "x-use-cases": [
+          "UC01"
+        ],
+        "x-storage": [
+          "Edge.demande"
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Défi créé.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          }
+        },
+        "description": "TLS serveur vérifié. Défi aléatoire à usage unique, lié à la demande, valable 2 minutes au plus. Ne révèle aucune information sur la demande (E1).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChallengeRequest"
               }
             }
           }
@@ -385,6 +457,88 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ApplicationResult"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/edge/v1/agent/certificate": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "post": {
+        "operationId": "renewAgentCertificate",
+        "tags": [
+          "Agent"
+        ],
+        "summary": "Renouveler le certificat de l’installation avec une nouvelle clé",
+        "security": [
+          {
+            "AgentIdentity": []
+          }
+        ],
+        "x-permission": "agent.renew",
+        "x-use-cases": [
+          "UC08"
+        ],
+        "x-storage": [
+          "Edge.certificat",
+          "Edge.audit_instance"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Certificat délivré.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenewedCertificate"
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          }
+        },
+        "description": "mTLS avec le certificat en vigueur. Certificats de 120 jours, renouvellement à partir de 45 jours avant l’échéance. L’ancien certificat reste valide jusqu’à son échéance ou sa révocation (E2).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenewalRequest"
               }
             }
           }
@@ -6182,7 +6336,8 @@
           "code": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 60
+            "maxLength": 60,
+            "description": "Codes de l’agent (E4, contrat 0.4.0) : AGENT_REVOKED (401, installation révoquée), INVITATION_INVALID (403, code inconnu, expiré ou déjà utilisé), REQUEST_UNKNOWN (404, demande inconnue ou expirée), CHALLENGE_EXPIRED (422, défi expiré ou déjà utilisé), PROOF_INVALID (422, signature invalide)."
           },
           "traceId": {
             "type": "string",
@@ -6319,7 +6474,8 @@
           "certificateRequest": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 16384
+            "maxLength": 16384,
+            "description": "Demande PKCS#10 au format PEM, clé ECDSA P-256, signée en SHA-256 ; le sujet est fixé par le serveur (E4, contrat 0.4.0)."
           }
         },
         "required": [
@@ -6336,15 +6492,23 @@
             "type": "string",
             "format": "uuid"
           },
+          "challenge": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "32 octets aléatoires en base64url sans remplissage (E1, contrat 0.4.0)."
+          },
           "proof": {
             "type": "string",
             "minLength": 1,
             "maxLength": 512,
-            "writeOnly": true
+            "writeOnly": true,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "Signature ECDSA P-256 / SHA-256 au format IEEE P1363, en base64url sans remplissage, du texte « PCS-ENROLLMENT-RESUME-V1\\n{requestId}\\n{challenge}\\n{empreinte} » où l’empreinte est le SHA-256 (hexadécimal majuscule) de l’ancre de confiance utilisée par l’agent (E1, contrat 0.4.0)."
           }
         },
         "required": [
           "requestId",
+          "challenge",
           "proof"
         ]
       },
@@ -6360,6 +6524,14 @@
             "type": "string",
             "format": "uuid"
           },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "edgeId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "assetId": {
             "type": "string",
             "format": "uuid"
@@ -6372,7 +6544,8 @@
           "certificate": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 16384
+            "maxLength": 16384,
+            "description": "Certificat de l’installation au format PEM, suivi de la chaîne de l’autorité émettrice (E4, contrat 0.4.0)."
           },
           "policy": {
             "$ref": "#/components/schemas/CollectionPolicy"
@@ -6381,6 +6554,8 @@
         "required": [
           "requestId",
           "installationId",
+          "organizationId",
+          "edgeId",
           "assetId",
           "assetNumber",
           "certificate",
@@ -9186,6 +9361,76 @@
         "required": [
           "state",
           "observedAt"
+        ]
+      },
+      "ChallengeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "requestId"
+        ]
+      },
+      "Challenge": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Défi à usage unique, valable 2 minutes au plus (E1, contrat 0.4.0).",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "challenge": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "description": "32 octets aléatoires en base64url sans remplissage (E1, contrat 0.4.0)."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          }
+        },
+        "required": [
+          "requestId",
+          "challenge",
+          "expiresAt"
+        ]
+      },
+      "RenewalRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Renouvellement avec une nouvelle clé (E2, contrat 0.4.0).",
+        "properties": {
+          "certificateRequest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16384,
+            "description": "Demande PKCS#10 au format PEM pour une nouvelle clé ECDSA P-256."
+          }
+        },
+        "required": [
+          "certificateRequest"
+        ]
+      },
+      "RenewedCertificate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "certificate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16384,
+            "description": "Nouveau certificat au format PEM, suivi de la chaîne de l’autorité émettrice."
+          }
+        },
+        "required": [
+          "certificate"
         ]
       }
     },

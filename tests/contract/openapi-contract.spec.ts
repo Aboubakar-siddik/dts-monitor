@@ -103,6 +103,8 @@ describe('contrat OpenAPI de référence', () => {
     ],
   };
 
+  const resumeId = '0b3c2a7e-5d1f-4e8a-9c6b-1f2e3d4c5b6a';
+  const validChallenge = 'q3Vb8H2nC0d9JkLm4PzR7sT1uWxY5aE6fGhIjKoQ0r8';
   const diskItem = { kind: 'disk', label: 'Disque système' };
   const tooManyAttributes = Object.fromEntries(
     Array.from({ length: 21 }, (_unused, index) => [`disk.extra${index}`, 'x']),
@@ -154,6 +156,30 @@ describe('contrat OpenAPI de référence', () => {
       'une valeur d’attribut vide',
       'InventoryItem',
       { ...diskItem, attributes: { 'disk.mediaType': '' } },
+      false,
+    ],
+    [
+      'une reprise avec défi et preuve',
+      'ResumeRequest',
+      { requestId: resumeId, challenge: validChallenge, proof: 'MEUCIQ-abc_123' },
+      true,
+    ],
+    [
+      'une reprise sans défi',
+      'ResumeRequest',
+      { requestId: resumeId, proof: 'MEUCIQ-abc_123' },
+      false,
+    ],
+    [
+      'un défi de longueur incorrecte',
+      'Challenge',
+      { requestId: resumeId, challenge: 'trop-court', expiresAt: measuredAt },
+      false,
+    ],
+    [
+      'une preuve hors base64url',
+      'ResumeRequest',
+      { requestId: resumeId, challenge: validChallenge, proof: 'abc+/=' },
       false,
     ],
     [

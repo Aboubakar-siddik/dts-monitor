@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/edge/v1/enrollments/challenges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Obtenir un défi pour reprendre une demande d’enrôlement
+         * @description TLS serveur vérifié. Défi aléatoire à usage unique, lié à la demande, valable 2 minutes au plus. Ne révèle aucune information sur la demande (E1).
+         */
+        post: operations["issueEnrollmentChallenge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/edge/v1/enrollments/resume": {
         parameters: {
             query?: never;
@@ -89,6 +109,26 @@ export interface paths {
         put?: never;
         /** Confirmer la version réellement appliquée */
         post: operations["recordAgentPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/agent/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renouveler le certificat de l’installation avec une nouvelle clé
+         * @description mTLS avec le certificat en vigueur. Certificats de 120 jours, renouvellement à partir de 45 jours avant l’échéance. L’ancien certificat reste valide jusqu’à son échéance ou sa révocation (E2).
+         */
+        post: operations["renewAgentCertificate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1068,6 +1108,7 @@ export interface components {
             type: string;
             title: string;
             status: number;
+            /** @description Codes de l’agent (E4, contrat 0.4.0) : AGENT_REVOKED (401, installation révoquée), INVITATION_INVALID (403, code inconnu, expiré ou déjà utilisé), REQUEST_UNKNOWN (404, demande inconnue ou expirée), CHALLENGE_EXPIRED (422, défi expiré ou déjà utilisé), PROOF_INVALID (422, signature invalide). */
             code: string;
             /** Format: uuid */
             traceId: string;
@@ -1104,11 +1145,15 @@ export interface components {
             /** Format: uuid */
             requestId: string;
             invitationCode: string;
+            /** @description Demande PKCS#10 au format PEM, clé ECDSA P-256, signée en SHA-256 ; le sujet est fixé par le serveur (E4, contrat 0.4.0). */
             certificateRequest: string;
         };
         ResumeRequest: {
             /** Format: uuid */
             requestId: string;
+            /** @description 32 octets aléatoires en base64url sans remplissage (E1, contrat 0.4.0). */
+            challenge: string;
+            /** @description Signature ECDSA P-256 / SHA-256 au format IEEE P1363, en base64url sans remplissage, du texte « PCS-ENROLLMENT-RESUME-V1\n{requestId}\n{challenge}\n{empreinte} » où l’empreinte est le SHA-256 (hexadécimal majuscule) de l’ancre de confiance utilisée par l’agent (E1, contrat 0.4.0). */
             proof: string;
         };
         Enrollment: {
@@ -1117,8 +1162,13 @@ export interface components {
             /** Format: uuid */
             installationId: string;
             /** Format: uuid */
+            organizationId: string;
+            /** Format: uuid */
+            edgeId: string;
+            /** Format: uuid */
             assetId: string;
             assetNumber: string;
+            /** @description Certificat de l’installation au format PEM, suivi de la chaîne de l’autorité émettrice (E4, contrat 0.4.0). */
             certificate: string;
             policy: components["schemas"]["CollectionPolicy"];
         };
@@ -1703,6 +1753,28 @@ export interface components {
             observedAt: string;
             code?: string;
         };
+        ChallengeRequest: {
+            /** Format: uuid */
+            requestId: string;
+        };
+        /** @description Défi à usage unique, valable 2 minutes au plus (E1, contrat 0.4.0). */
+        Challenge: {
+            /** Format: uuid */
+            requestId: string;
+            /** @description 32 octets aléatoires en base64url sans remplissage (E1, contrat 0.4.0). */
+            challenge: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        /** @description Renouvellement avec une nouvelle clé (E2, contrat 0.4.0). */
+        RenewalRequest: {
+            /** @description Demande PKCS#10 au format PEM pour une nouvelle clé ECDSA P-256. */
+            certificateRequest: string;
+        };
+        RenewedCertificate: {
+            /** @description Nouveau certificat au format PEM, suivi de la chaîne de l’autorité émettrice. */
+            certificate: string;
+        };
     };
     responses: {
         /** @description Requête illisible ou paramètre invalide */
@@ -1857,6 +1929,36 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
+    issueEnrollmentChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChallengeRequest"];
+            };
+        };
+        responses: {
+            /** @description Défi créé. */
+            201: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Challenge"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            404: components["responses"]["Error404"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     resumeAgent: {
         parameters: {
             query?: never;
@@ -1976,6 +2078,39 @@ export interface operations {
             401: components["responses"]["Error401"];
             403: components["responses"]["Error403"];
             404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    renewAgentCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenewalRequest"];
+            };
+        };
+        responses: {
+            /** @description Certificat délivré. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenewedCertificate"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
             409: components["responses"]["Error409"];
             413: components["responses"]["Error413"];
             422: components["responses"]["Error422"];

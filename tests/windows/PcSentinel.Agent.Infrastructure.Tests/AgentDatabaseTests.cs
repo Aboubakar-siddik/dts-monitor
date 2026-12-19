@@ -18,8 +18,8 @@ public sealed class AgentDatabaseTests
 
         var tables = (long)(await store.ScalarAsync("SELECT count(*) FROM sqlite_schema WHERE type = 'table';"))!;
         Assert.Equal(7, tables);
-        Assert.Equal(1, secondRun);
-        Assert.Equal(1L, await store.ScalarAsync("PRAGMA user_version;"));
+        Assert.Equal(AgentDatabase.LatestSchemaVersion, secondRun);
+        Assert.Equal(2L, await store.ScalarAsync("PRAGMA user_version;"));
         Assert.Equal("wal", await store.ScalarAsync("PRAGMA journal_mode;"));
         Assert.Equal(1L, await store.ScalarAsync("PRAGMA foreign_keys;"));
         Assert.Equal(2L, await store.ScalarAsync("PRAGMA synchronous;"));

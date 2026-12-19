@@ -126,6 +126,17 @@ internal sealed class ScriptedEdgeClient : IEdgeAgentClient
         return Task.FromResult(OnReadPolicy());
     }
 
+    public List<RenewalRequestDto> Renewals { get; } = [];
+
+    public Func<RenewalRequestDto, EdgeResponse<RenewedCertificateDto>> OnRenew { get; set; } =
+        _ => new(null, new TransportFailure(TransportFailureKind.Unavailable, 503));
+
+    public Task<EdgeResponse<RenewedCertificateDto>> RenewCertificateAsync(RenewalRequestDto request, CancellationToken cancellationToken)
+    {
+        Renewals.Add(request);
+        return Task.FromResult(OnRenew(request));
+    }
+
     public Task<EdgeResponse<ReceiptDto>> RecordPolicyResultAsync(PolicyDecision decision, CancellationToken cancellationToken)
     {
         PolicyResults.Add(decision);

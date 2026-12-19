@@ -33,6 +33,27 @@ public sealed class CollectionPolicyHolder
         }
     }
 
+    /// <summary>
+    /// Remplace la politique sans comparaison de révision : uniquement pour la politique initiale d'une nouvelle
+    /// installation (enrôlement ou réenrôlement), dont les révisions repartent de zéro.
+    /// </summary>
+    /// <param name="policy">Politique initiale.</param>
+    public void Reset(CollectionPolicy policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        bool changed;
+        lock (_gate)
+        {
+            changed = _current != policy;
+            _current = policy;
+        }
+
+        if (changed)
+        {
+            Changed?.Invoke(this, policy);
+        }
+    }
+
     /// <summary>Évalue et, si elle est valide et plus récente, applique une politique reçue.</summary>
     /// <param name="revision">Révision.</param>
     /// <param name="heartbeatSeconds">Intervalle du signe de vie, en secondes.</param>

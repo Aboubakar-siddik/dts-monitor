@@ -37,6 +37,31 @@ internal sealed class TestPki : IDisposable
 
     public static TestPki Create() => new();
 
+    /// <summary>Signe une demande PKCS#10 (signature vérifiée) et renvoie le certificat client suivi de l'autorité, en PEM.</summary>
+    public string SignRequest(string csrPem, DateTimeOffset notAfter)
+    {
+        var request = CertificateRequest.LoadSigningRequestPem(csrPem, HashAlgorithmName.SHA256, CertificateRequestLoadOptions.Default);
+        request.CertificateExtensions.Clear();
+        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, true));
+        request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
+        request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.2")], false));
+        request.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(Authority, true, false));
+        using var authorityKey = Authority.GetRSAPrivateKey()!;
+        var generator = X509SignatureGenerator.CreateForRSA(authorityKey, RSASignaturePadding.Pkcs1);
+        using var issued = request.Create(Authority.SubjectName, generator, DateTimeOffset.UtcNow.AddMinutes(-5), notAfter, RandomNumberGenerator.GetBytes(12));
+        return issued.ExportCertificatePem() + "\n" + Authority.ExportCertificatePem() + "\n";
+    }
+
+    /// <summary>Indique si un certificat client a été délivré par l'autorité de test.</summary>
+    public bool IsIssuedByAuthority(X509Certificate2 certificate)
+    {
+        using var chain = new X509Chain();
+        chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+        chain.ChainPolicy.CustomTrustStore.Add(Authority);
+        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        return chain.Build(certificate);
+    }
+
     /// <summary>
     /// Sous Windows, présenter une chaîne côté serveur recopie l'autorité dans le magasin « Autorités intermédiaires »
     /// de l'utilisateur : les certificats de ce test y sont retirés pour ne laisser aucune trace.
@@ -122,7 +147,7 @@ internal sealed class EdgeTestServer : IAsyncDisposable
         return Task.CompletedTask;
     };
 
-    public static async Task<EdgeTestServer> StartAsync(TestPki pki, bool sendAuthorityInChain = true)
+    public static async Task<EdgeTestServer> StartAsync(TestPki pki, bool sendAuthorityInChain = true, ClientCertificateMode clientCertificates = ClientCertificateMode.RequireCertificate)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
@@ -135,8 +160,9 @@ internal sealed class EdgeTestServer : IAsyncDisposable
                 https.ServerCertificateChain = [pki.Authority];
             }
 
-            https.ClientCertificateMode = ClientCertificateMode.RequireCertificate;
-            https.ClientCertificateValidation = (certificate, _, _) => certificate.Thumbprint == pki.Client.Thumbprint;
+            https.ClientCertificateMode = clientCertificates;
+            https.ClientCertificateValidation = (certificate, _, _) =>
+                certificate.Thumbprint == pki.Client.Thumbprint || pki.IsIssuedByAuthority(certificate);
         })));
 
         var app = builder.Build();
