@@ -13,7 +13,7 @@ namespace PcSentinel.Agent.Service;
 /// jusqu'à l'arrêt. Une base illisible ou un dossier non protégeable arrête la collecte et le signale, sans
 /// modifier les données.
 /// </summary>
-internal sealed partial class AgentWorker(IOptions<AgentOptions> options, TimeProvider timeProvider, ILoggerFactory loggerFactory) : BackgroundService
+internal sealed partial class AgentWorker(IOptions<AgentOptions> options, AgentRuntimeHolder holder, TimeProvider timeProvider, ILoggerFactory loggerFactory) : BackgroundService
 {
     private readonly ILogger _logger = loggerFactory.CreateLogger<AgentWorker>();
 
@@ -35,11 +35,13 @@ internal sealed partial class AgentWorker(IOptions<AgentOptions> options, TimePr
         catch (AgentStoreException exception)
         {
             var failure = exception.Failure.ToString();
+            holder.StorageProblem = $"Stockage local indisponible ({failure}) : {exception.Message}";
             LogStoreUnavailable(_logger, failure, exception.Message);
             return;
         }
 
-        foreach (var item in await AgentSelfCheck.RunAsync(database, schemaVersion, timeProvider, stoppingToken).ConfigureAwait(false))
+        var selfCheck = await AgentSelfCheck.RunAsync(database, schemaVersion, timeProvider, stoppingToken).ConfigureAwait(false);
+        foreach (var item in selfCheck)
         {
             if (item.Succeeded)
             {
@@ -63,6 +65,7 @@ internal sealed partial class AgentWorker(IOptions<AgentOptions> options, TimePr
         using var enrollment = new EnrollmentService(new EdgeEnrollmentHttpClient(AgentOptions.Version, timeProvider), keys, identityStore, identity, policy, timeProvider);
         var factory = new AgentSessionFactory(database, identity, policy, enrollment, identityStore, keys, certificates, timeProvider);
         Supervisor = new AgentSupervisor(identity, policy, factory, timeProvider);
+        holder.Runtime = new AgentRuntime(database, identityStore, identity, policy, enrollment, Supervisor, selfCheck);
         identity.Changed += (_, _) =>
         {
             var state = DescribeIdentity(identity);

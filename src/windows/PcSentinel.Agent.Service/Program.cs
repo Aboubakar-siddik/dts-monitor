@@ -14,6 +14,8 @@ builder.Services.Configure<EventLogSettings>(settings =>
 builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(25));
 builder.Services.Configure<AgentOptions>(builder.Configuration.GetSection("Agent"));
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<AgentRuntimeHolder>();
+builder.Services.AddHostedService<LocalChannelHost>();
 builder.Services.AddHostedService<AgentWorker>();
 
 var host = builder.Build();

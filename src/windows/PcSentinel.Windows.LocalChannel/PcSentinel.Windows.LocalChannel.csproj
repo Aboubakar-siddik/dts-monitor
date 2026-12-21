@@ -1,9 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Canal nommé local entre le service de l’agent et l’interface WPF. -->
+  <!-- Canal nommé local entre le service de l’agent et l’interface WPF (tâche 4.10). -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <RootNamespace>PcSentinel.Windows.LocalChannel</RootNamespace>
+    <!-- Appel natif généré (LibraryImport) vers kernel32. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Identification du processus du service (Win32_Service.ProcessId). -->
+    <PackageReference Include="System.Management" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PcSentinel.Windows.LocalChannel.Tests" />
+  </ItemGroup>
 
 </Project>
