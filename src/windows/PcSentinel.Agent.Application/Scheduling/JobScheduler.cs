@@ -58,7 +58,7 @@ public sealed record JobStatus(
 /// <item>Prise en compte immédiate d'un changement de politique.</item>
 /// </list>
 /// </summary>
-public sealed class JobScheduler
+public sealed class JobScheduler : IDisposable
 {
     /// <summary>Attente maximale entre deux vérifications des échéances.</summary>
     public static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(30);
@@ -114,6 +114,9 @@ public sealed class JobScheduler
     }
 
     private TimeSpan Now => _timeProvider.GetElapsedTime(_origin);
+
+    /// <summary>Se désabonne des changements de politique (fin de session).</summary>
+    public void Dispose() => _policy.Changed -= OnPolicyChanged;
 
     /// <summary>
     /// Démarre les travaux arrivés à échéance et calcule l'attente avant la prochaine vérification.

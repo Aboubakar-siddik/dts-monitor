@@ -15,6 +15,7 @@
     <Project Path="tests/windows/PcSentinel.Agent.Application.Tests/PcSentinel.Agent.Application.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Agent.Domain.Tests/PcSentinel.Agent.Domain.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Agent.Infrastructure.Tests/PcSentinel.Agent.Infrastructure.Tests.csproj" />
+    <Project Path="tests/windows/PcSentinel.Agent.Service.Tests/PcSentinel.Agent.Service.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Architecture.Tests/PcSentinel.Architecture.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Contracts.Tests/PcSentinel.Contracts.Tests.csproj" />
   </Folder>

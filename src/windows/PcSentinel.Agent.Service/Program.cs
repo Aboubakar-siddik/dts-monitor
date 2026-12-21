@@ -1,10 +1,20 @@
+using Microsoft.Extensions.Logging.EventLog;
 using PcSentinel.Agent.Service;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-// Exécution comme service Windows lorsque le processus est lancé par le gestionnaire de services.
-builder.Services.AddWindowsService(options => options.ServiceName = "PcSentinelAgent");
-builder.Services.AddHostedService<ServiceLifetimeLogger>();
+// Exécution comme service Windows lorsque le processus est lancé par le gestionnaire de services ;
+// lancé depuis une console, le service fonctionne au premier plan (développement).
+builder.Services.AddWindowsService(options => options.ServiceName = AgentOptions.ServiceName);
+builder.Services.Configure<EventLogSettings>(settings =>
+{
+    settings.SourceName = AgentOptions.EventSource;
+    settings.LogName = "Application";
+});
+builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(25));
+builder.Services.Configure<AgentOptions>(builder.Configuration.GetSection("Agent"));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHostedService<AgentWorker>();
 
 var host = builder.Build();
 await host.RunAsync();
