@@ -1,17 +1,26 @@
-using System.Windows;
+using System.ComponentModel;
 
 namespace PcSentinel.Agent.Desktop;
 
-/// <summary>
-/// Fenêtre principale provisoire de « PC Sentinel — Agent ».
-/// </summary>
-public partial class MainWindow : Window
+/// <summary>Fenêtre principale ; la fermer la masque dans la zone de notification sans arrêter la collecte.</summary>
+internal sealed partial class MainWindow
 {
-    /// <summary>
-    /// Initialise la fenêtre et ses composants définis en XAML.
-    /// </summary>
     public MainWindow()
     {
         InitializeComponent();
+    }
+
+    /// <summary>Autorise la fermeture réelle (commande « Quitter »).</summary>
+    public bool AllowClose { get; set; }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!AllowClose)
+        {
+            e.Cancel = true;
+            Hide();
+        }
+
+        base.OnClosing(e);
     }
 }

@@ -98,6 +98,12 @@ public sealed partial class LocalChannelClient : IAsyncDisposable
     public async Task<EnrollmentReply> EnrollAsync(EnrollmentStartRequest request, CancellationToken cancellationToken = default) =>
         Read(await SendAsync(LocalChannelProtocol.StartEnrollment, JsonSerializer.SerializeToElement(request, LocalChannelJson.Default.EnrollmentStartRequest), cancellationToken).ConfigureAwait(false), LocalChannelJson.Default.EnrollmentReply);
 
+    /// <summary>Reprend la demande d'enrôlement en attente (administrateur).</summary>
+    /// <param name="cancellationToken">Annulation.</param>
+    /// <returns>Résultat.</returns>
+    public async Task<EnrollmentReply> ResumeEnrollmentAsync(CancellationToken cancellationToken = default) =>
+        Read(await SendAsync(LocalChannelProtocol.ResumeEnrollment, cancellationToken: cancellationToken).ConfigureAwait(false), LocalChannelJson.Default.EnrollmentReply);
+
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
