@@ -30,8 +30,11 @@ public sealed class VisualRenderingTests
         {
             if (Application.Current is null)
             {
-                var app = new App();
-                app.InitializeComponent();
+                // Application neutre avec le thème de l'agent : App.OnStartup (instance unique, canal local) ne doit pas
+                // s'exécuter pendant le rendu, sinon l'interface déjà ouverte sur le poste provoque l'arrêt de l'application.
+                var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                application.Resources.MergedDictionaries.Add(
+                    new ResourceDictionary { Source = new Uri("/PcSentinel.Agent.Desktop;component/Themes/Theme.xaml", UriKind.Relative) });
             }
 
             PresentationTraceSources.Refresh();

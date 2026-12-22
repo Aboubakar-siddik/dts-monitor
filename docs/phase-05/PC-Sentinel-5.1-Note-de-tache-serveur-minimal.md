@@ -51,10 +51,9 @@
 
 ## Points ouverts
 
-- Le test de rendu WPF de l'agent (`VisualRenderingTests`) échoue de façon reproductible depuis 10 h (« L'objet
-  Application est en cours de fermeture ») alors qu'il réussissait à 08 h 18 ; aucun fichier de l'agent Desktop ni de
-  ses tests n'a changé (vérifié par Git), reconstruction complète sans effet, verrouillage de session écarté.
-  Diagnostic : la vue d'accueil se charge seule mais échoue imbriquée dans la fenêtre principale. Les 12 autres tests
-  de l'interface réussissent. À résoudre au début de l'étape suivante (gestionnaire graphique, mêmes tests WPF).
+- Résolu (commit suivant) : le test de rendu WPF de l'agent (`VisualRenderingTests`) échouait (« L'objet Application
+  est en cours de fermeture ») dès que l'interface de l'agent était ouverte sur le poste : le pompage des messages
+  déclenchait `App.OnStartup`, dont la règle d'instance unique arrêtait l'application. Le test utilise désormais une
+  application WPF neutre chargée du thème de l'agent.
 - Écoute sur toutes les interfaces : la règle du pare-feu Windows (port 8443) sera créée par l'installateur du
   serveur.
