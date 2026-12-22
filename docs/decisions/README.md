@@ -12,3 +12,4 @@
 | 0008 | [D1–D2 · File durable de l’agent : séquence attribuée et dernier inventaire](0008-file-durable-agent.md) | Acceptée |
 | 0009 | [E1–E4 · Enrôlement et identité de l’agent (contrat 0.4.0)](0009-enrolement-identite-agent.md) | Acceptée |
 | 0010 | [R1–R2 · Configuration par interfaces graphiques et test sur réseau local](0010-feuille-de-route-test-lan.md) | Acceptée |
+| 0011 | [E5 / S1–S3 · Serveur local minimal](0011-serveur-local-minimal.md) | Acceptée |
