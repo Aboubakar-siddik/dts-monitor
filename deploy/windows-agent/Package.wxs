@@ -21,8 +21,15 @@
     <MajorUpgrade DowngradeErrorMessage="Une version plus récente de PC Sentinel Agent est déjà installée." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
-    <Launch Condition="Installed OR (VersionNT64 AND WindowsBuild &gt;= 22000)"
-            Message="PC Sentinel Agent nécessite Windows 11 64 bits." />
+    <!--
+      Windows Installer annonce les valeurs de Windows 8.1 (VersionNT 603, WindowsBuild 9600) aux paquets non
+      « manifestés » : le numéro de version réel de Windows est donc lu dans le registre.
+    -->
+    <Property Id="WINDOWSBUILDNUMBER">
+      <RegistrySearch Id="WindowsBuildNumber" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR (VersionNT64 AND WINDOWSBUILDNUMBER &gt;= 22000)"
+            Message="PC Sentinel Agent nécessite Windows 11 64 bits (version 22000 ou ultérieure)." />
 
     <Icon Id="AppIcon" SourceFile="$(var.AssetsDir)pc-sentinel.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
