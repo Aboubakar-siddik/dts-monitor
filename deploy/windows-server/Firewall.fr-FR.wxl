@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Messages de l'extension pare-feu de WiX, fournie uniquement en anglais (en-US) : traduction pour fr-FR. -->
+<WixLocalization Culture="fr-FR" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WixSchedFirewallExceptionsInstall" Value="Préparation de la configuration du pare-feu Windows" />
+  <String Id="WixSchedFirewallExceptionsUninstall" Value="Préparation de la configuration du pare-feu Windows" />
+  <String Id="WixRollbackFirewallExceptionsInstall" Value="Annulation de la configuration du pare-feu Windows" />
+  <String Id="WixExecFirewallExceptionsInstall" Value="Configuration du pare-feu Windows" />
+  <String Id="WixRollbackFirewallExceptionsUninstall" Value="Annulation de la configuration du pare-feu Windows" />
+  <String Id="WixExecFirewallExceptionsUninstall" Value="Configuration du pare-feu Windows" />
+  <String Id="msierrFirewallCannotConnect" Value="Connexion au pare-feu Windows impossible. ([2]   [3]   [4]   [5])" />
+</WixLocalization>

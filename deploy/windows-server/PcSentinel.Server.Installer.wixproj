@@ -1,0 +1,40 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <!--
+    Installateur MSI du serveur local PC Sentinel (WiX Toolset 5, licence MS-RL ; ADR 0012).
+    Construction (Node 26 et npm dans le PATH) :
+      dotnet build deploy/windows-server/PcSentinel.Server.Installer.wixproj -c Release
+    Service hôte et gestionnaire publiés de façon autonome ; Node officiel vérifié et serveur préparés par
+    tools/edge/prepare-edge-payload.mjs.
+  -->
+  <PropertyGroup>
+    <ProductVersion>0.5.0</ProductVersion>
+    <OutputName>PcSentinel-Server-$(ProductVersion)-x64</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <Cultures>fr-FR</Cultures>
+    <NodeExe Condition="'$(NodeExe)' == ''">node</NodeExe>
+    <PayloadDir>$(MSBuildProjectDirectory)\obj\payload\</PayloadDir>
+    <HostPayload>$(PayloadDir)Host</HostPayload>
+    <ManagerPayload>$(PayloadDir)Manager</ManagerPayload>
+    <EdgePayload>$(PayloadDir)Edge</EdgePayload>
+    <RepositoryRoot>$(MSBuildProjectDirectory)\..\..\</RepositoryRoot>
+    <!-- Faux positifs pour un paquet « par machine » : raccourci du menu Démarrer commun (ICE38, ICE43, ICE57) ;
+         bibliothèques du runtime .NET et fichiers de Node sans langue (ICE60). -->
+    <SuppressIces>ICE38;ICE43;ICE57;ICE60</SuppressIces>
+    <DefineConstants>HostDir=$(HostPayload)\;ManagerDir=$(ManagerPayload)\;NodeDir=$(EdgePayload)\node\;AppDir=$(EdgePayload)\app\;ProductVersion=$(ProductVersion);AssetsDir=$(RepositoryRoot)src\windows\PcSentinel.ServerManager.Desktop\Assets\</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" />
+    <PackageReference Include="WixToolset.Util.wixext" />
+    <PackageReference Include="WixToolset.Firewall.wixext" />
+  </ItemGroup>
+
+  <Target Name="PublishServerPayload" BeforeTargets="BeforeBuild">
+    <RemoveDir Directories="$(PayloadDir)" />
+    <Exec Command="dotnet publish &quot;$(RepositoryRoot)src\windows\PcSentinel.Server.Host\PcSentinel.Server.Host.csproj&quot; --configuration Release --runtime win-x64 --self-contained true --output &quot;$(HostPayload)&quot; --nologo" />
+    <Exec Command="dotnet publish &quot;$(RepositoryRoot)src\windows\PcSentinel.ServerManager.Desktop\PcSentinel.ServerManager.Desktop.csproj&quot; --configuration Release --runtime win-x64 --self-contained true --output &quot;$(ManagerPayload)&quot; --nologo" />
+    <Exec Command="&quot;$(NodeExe)&quot; &quot;$(RepositoryRoot)tools\edge\prepare-edge-payload.mjs&quot; --output &quot;$(EdgePayload)&quot;" />
+  </Target>
+
+</Project>

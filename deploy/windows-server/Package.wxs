@@ -1,0 +1,155 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+     xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
+
+  <!--
+    PC Sentinel Serveur local (ADR 0012) : service hôte (compte virtuel NT SERVICE\PcSentinelEdge) supervisant Node
+    et le serveur, gestionnaire graphique, règle du pare-feu.
+    - Le service n'est pas démarré par l'installation (G8) : l'assistant du gestionnaire prépare la base puis le démarre.
+    - Dossier de données %ProgramData%\PcSentinel\Edge réservé à SYSTEM, aux Administrateurs et au service (G7).
+    - Désinstallation : service, programmes et règle supprimés ; données conservées (autorité locale, configuration).
+  -->
+  <Package Name="PC Sentinel Serveur local"
+           Manufacturer="PC Sentinel"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="{9C3D5E7F-1A2B-4C6D-8E0F-2B4D6F8A0C1E}"
+           Scope="perMachine"
+           Language="1036"
+           Codepage="1252"
+           Compressed="yes">
+
+    <SummaryInformation Description="PC Sentinel - serveur local de supervision" Manufacturer="PC Sentinel" />
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente du serveur PC Sentinel est déjà installée." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Version réelle de Windows lue dans le registre (Windows Installer annonce 8.1 aux paquets non manifestés). -->
+    <Property Id="WINDOWSBUILDNUMBER">
+      <RegistrySearch Id="WindowsBuildNumber" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR (VersionNT64 AND WINDOWSBUILDNUMBER &gt;= 17763)"
+            Message="Le serveur PC Sentinel nécessite Windows 10, Windows 11 ou Windows Server 2019 (ou ultérieur), en 64 bits." />
+
+    <Icon Id="AppIcon" SourceFile="$(var.AssetsDir)pc-sentinel.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+    <Property Id="ARPCOMMENTS" Value="Serveur local PC Sentinel : enrôlement et réception des données des postes du réseau local." />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="CompanyFolder" Name="PcSentinel">
+        <Directory Id="INSTALLFOLDER" Name="Server">
+          <Directory Id="HOSTFOLDER" Name="Host" />
+          <Directory Id="MANAGERFOLDER" Name="Manager" />
+          <Directory Id="NODEFOLDER" Name="node" />
+          <Directory Id="APPFOLDER" Name="app" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DataCompanyFolder" Name="PcSentinel">
+        <Directory Id="DATAFOLDER" Name="Edge" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Server" Title="PC Sentinel Serveur local" Level="1" AllowAbsent="no">
+      <Files Directory="HOSTFOLDER" Include="$(var.HostDir)**">
+        <Exclude Files="$(var.HostDir)PcSentinel.Server.Host.exe" />
+        <Exclude Files="$(var.HostDir)**.pdb" />
+      </Files>
+      <Files Directory="MANAGERFOLDER" Include="$(var.ManagerDir)**">
+        <Exclude Files="$(var.ManagerDir)PcSentinel.ServerManager.Desktop.exe" />
+        <Exclude Files="$(var.ManagerDir)**.pdb" />
+      </Files>
+      <Files Directory="NODEFOLDER" Include="$(var.NodeDir)**" />
+      <Files Directory="APPFOLDER" Include="$(var.AppDir)**" />
+      <ComponentRef Id="HostService" />
+      <ComponentRef Id="ManagerProgram" />
+      <ComponentRef Id="DataFolder" />
+      <ComponentRef Id="EventSource" />
+      <ComponentRef Id="AgentFirewallRule" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <Component Id="HostService" Directory="HOSTFOLDER">
+      <File Id="HostExe" Source="$(var.HostDir)PcSentinel.Server.Host.exe" KeyPath="yes" />
+      <ServiceInstall Id="EdgeServiceInstall"
+                      Name="PcSentinelEdge"
+                      DisplayName="PC Sentinel Serveur local"
+                      Description="Serveur local PC Sentinel : enrôlement des postes et réception de leurs données."
+                      Type="ownProcess"
+                      Start="auto"
+                      ErrorControl="normal"
+                      Account="NT SERVICE\PcSentinelEdge"
+                      Vital="yes">
+        <util:ServiceConfig FirstFailureActionType="restart"
+                            SecondFailureActionType="restart"
+                            ThirdFailureActionType="restart"
+                            RestartServiceDelayInSeconds="60"
+                            ResetPeriodInDays="1" />
+      </ServiceInstall>
+      <!-- Pas de démarrage à l'installation (G8) ; arrêt avant mise à jour ou désinstallation. -->
+      <ServiceControl Id="EdgeServiceControl" Name="PcSentinelEdge" Stop="both" Remove="uninstall" Wait="yes" />
+    </Component>
+
+    <Component Id="ManagerProgram" Directory="MANAGERFOLDER">
+      <File Id="ManagerExe" Source="$(var.ManagerDir)PcSentinel.ServerManager.Desktop.exe" KeyPath="yes" />
+    </Component>
+
+    <!-- Démarrage automatique différé et SID de service, appliqués par sc.exe juste après la création du service. -->
+    <SetProperty Id="ConfigureEdgeServiceSid" Sequence="execute" Before="ConfigureEdgeServiceSid"
+                 Value="&quot;[System64Folder]sc.exe&quot; sidtype PcSentinelEdge unrestricted" />
+    <CustomAction Id="ConfigureEdgeServiceSid" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
+    <SetProperty Id="ConfigureEdgeServiceStart" Sequence="execute" Before="ConfigureEdgeServiceStart"
+                 Value="&quot;[System64Folder]sc.exe&quot; config PcSentinelEdge start= delayed-auto" />
+    <CustomAction Id="ConfigureEdgeServiceStart" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
+    <InstallExecuteSequence>
+      <Custom Action="ConfigureEdgeServiceSid" After="InstallServices" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="ConfigureEdgeServiceStart" After="ConfigureEdgeServiceSid" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+    </InstallExecuteSequence>
+
+    <!-- Droits du dossier de données : SYSTEM, Administrateurs et service (SID du compte virtuel PcSentinelEdge). -->
+    <Component Id="DataFolder" Directory="DATAFOLDER" Guid="{4F0C5D6E-7A81-4293-AE4F-5A6B7C8D9E0F}">
+      <CreateFolder>
+        <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;S-1-5-80-2748113895-1850929803-1411408925-1979760330-3436988339)" />
+      </CreateFolder>
+    </Component>
+
+    <!-- Source du journal d'événements Windows utilisée par le service hôte. -->
+    <Component Id="EventSource" Directory="INSTALLFOLDER" Guid="{5A1D6E7F-8B92-43A4-BF50-6B7C8D9E0F1A}">
+      <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\EventLog\Application\PC Sentinel Serveur">
+        <RegistryValue Name="EventMessageFile" Type="expandable" Value="%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\EventLogMessages.dll" KeyPath="yes" />
+      </RegistryKey>
+    </Component>
+
+    <!-- Pare-feu (G6) : agents du sous-réseau local uniquement, port 8443, tous profils réseau. -->
+    <Component Id="AgentFirewallRule" Directory="INSTALLFOLDER" Guid="{6B2E7F80-9CA3-44B5-8061-7C8D9E0F1A2B}">
+      <fw:FirewallException Id="AgentPort"
+                            Name="PC Sentinel Serveur local (agents)"
+                            Description="Connexions HTTPS des agents PC Sentinel du réseau local."
+                            Port="8443"
+                            Protocol="tcp"
+                            Scope="localSubnet"
+                            Profile="all" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\PcSentinel\Server" Name="FirewallRule" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="{7C3F8091-ADB4-45C6-9172-8D9E0F1A2B3C}">
+      <Shortcut Id="ManagerShortcut" Name="PC Sentinel - Serveur" Description="Configuration, enrôlement des postes et supervision du serveur local"
+                Target="[MANAGERFOLDER]PcSentinel.ServerManager.Desktop.exe" WorkingDirectory="MANAGERFOLDER" Icon="AppIcon" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\PcSentinel\Server" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- Assistant : licence, installation, puis ouverture du gestionnaire pour la première configuration. -->
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Ouvrir le gestionnaire pour configurer le serveur" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#ManagerExe]" />
+    <CustomAction Id="LaunchManager" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" />
+    <UI>
+      <ui:WixUI Id="WixUI_Minimal" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchManager"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+  </Package>
+</Wix>
