@@ -43,6 +43,12 @@ async function main(): Promise<void> {
   process.on('SIGINT', () => stop('SIGINT'));
   process.on('SIGTERM', () => stop('SIGTERM'));
   process.on('SIGBREAK', () => stop('SIGBREAK'));
+  if (process.env.PC_SENTINEL_EDGE_STOP_ON_STDIN_CLOSE === '1') {
+    // Service hôte Windows (G3) : la fermeture de l'entrée standard demande un arrêt propre.
+    process.stdin.on('end', () => stop('fermeture de l’entrée standard'));
+    process.stdin.on('close', () => stop('fermeture de l’entrée standard'));
+    process.stdin.resume();
+  }
 }
 
 main().catch((error: unknown) => {

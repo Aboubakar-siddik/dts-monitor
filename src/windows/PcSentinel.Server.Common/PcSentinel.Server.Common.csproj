@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Éléments partagés par le service hôte et le gestionnaire du serveur local : chemins, configuration, secrets
+       (ADR 0012). Aucun accès à PostgreSQL ici : la base est préparée par le serveur Node. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>PcSentinel.Server.Common</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PcSentinel.Server.Host.Tests" />
+  </ItemGroup>
+
+</Project>

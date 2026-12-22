@@ -2,13 +2,13 @@ import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 /**
- * Localise une ressource livrée avec le serveur : d'abord à côté du code compilé (distribution), puis en remontant
- * l'arborescence jusqu'au dépôt (développement et tests).
+ * Localise une ressource livrée avec le serveur : d'abord dans le dossier `resources` de la distribution
+ * (`<app>/resources`, à côté de `<app>/dist`), puis en remontant l'arborescence jusqu'au dépôt (développement, tests).
  * @param packagedName chemin relatif au dossier `resources` de la distribution
  * @param repositoryPath chemin relatif à la racine du dépôt
  */
 export function locateResource(packagedName: string, repositoryPath: string): string {
-  const packaged = resolve(__dirname, '..', 'resources', packagedName);
+  const packaged = resolve(__dirname, '..', '..', 'resources', packagedName);
   if (existsSync(packaged)) {
     return packaged;
   }

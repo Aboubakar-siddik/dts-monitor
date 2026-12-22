@@ -8,6 +8,8 @@
     <Project Path="src/windows/PcSentinel.Console.Core/PcSentinel.Console.Core.csproj" />
     <Project Path="src/windows/PcSentinel.Console.Desktop/PcSentinel.Console.Desktop.csproj" />
     <Project Path="src/windows/PcSentinel.Contracts/PcSentinel.Contracts.csproj" />
+    <Project Path="src/windows/PcSentinel.Server.Common/PcSentinel.Server.Common.csproj" />
+    <Project Path="src/windows/PcSentinel.Server.Host/PcSentinel.Server.Host.csproj" />
     <Project Path="src/windows/PcSentinel.ServerManager.Desktop/PcSentinel.ServerManager.Desktop.csproj" />
     <Project Path="src/windows/PcSentinel.Windows.LocalChannel/PcSentinel.Windows.LocalChannel.csproj" />
   </Folder>
@@ -19,6 +21,7 @@
     <Project Path="tests/windows/PcSentinel.Agent.Service.Tests/PcSentinel.Agent.Service.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Architecture.Tests/PcSentinel.Architecture.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Contracts.Tests/PcSentinel.Contracts.Tests.csproj" />
+    <Project Path="tests/windows/PcSentinel.Server.Host.Tests/PcSentinel.Server.Host.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Windows.LocalChannel.Tests/PcSentinel.Windows.LocalChannel.Tests.csproj" />
   </Folder>
 </Solution>

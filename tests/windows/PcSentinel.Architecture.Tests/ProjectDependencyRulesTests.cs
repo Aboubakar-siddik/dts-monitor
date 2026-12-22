@@ -19,7 +19,9 @@ public sealed class ProjectDependencyRulesTests
         ["PcSentinel.Agent.Desktop"] = ["PcSentinel.Windows.LocalChannel"],
         ["PcSentinel.Console.Core"] = ["PcSentinel.Contracts"],
         ["PcSentinel.Console.Desktop"] = ["PcSentinel.Console.Core", "PcSentinel.Contracts"],
-        ["PcSentinel.ServerManager.Desktop"] = [],
+        ["PcSentinel.Server.Common"] = [],
+        ["PcSentinel.Server.Host"] = ["PcSentinel.Server.Common"],
+        ["PcSentinel.ServerManager.Desktop"] = ["PcSentinel.Server.Common"],
     };
 
     private static readonly Dictionary<string, string[]> ForbiddenPackages = new()
@@ -29,6 +31,8 @@ public sealed class ProjectDependencyRulesTests
         ["PcSentinel.Agent.Desktop"] = ["Microsoft.Data.Sqlite", "Npgsql"],
         ["PcSentinel.Console.Core"] = ["Npgsql"],
         ["PcSentinel.Console.Desktop"] = ["Npgsql", "Microsoft.Data.Sqlite"],
+        ["PcSentinel.Server.Common"] = ["Npgsql", "Microsoft.Data.Sqlite"],
+        ["PcSentinel.Server.Host"] = ["Npgsql", "Microsoft.Data.Sqlite"],
         ["PcSentinel.ServerManager.Desktop"] = ["Npgsql"],
     };
 

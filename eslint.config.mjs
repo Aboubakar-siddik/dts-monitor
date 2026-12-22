@@ -26,6 +26,7 @@ export default tseslint.config(
       'src/node/packages/**/*.ts',
       'tests/contract/**/*.ts',
       '*.mjs',
+      'tools/**/*.mjs',
     ],
     languageOptions: { globals: globals.node },
   },
