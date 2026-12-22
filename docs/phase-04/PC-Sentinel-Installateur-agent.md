@@ -1,6 +1,6 @@
 # PC Sentinel · Installateur MSI de l’agent
 
-**Réalisé le 21/12/2026, à valider.** Décision : `docs/decisions/0010-feuille-de-route-test-lan.md` (R2 : WiX Toolset 5).
+**Réalisé le 21/12/2026, installation réelle vérifiée le 22/12/2026.** Décision : `docs/decisions/0010-feuille-de-route-test-lan.md` (R2 : WiX Toolset 5).
 
 ## 1. Contenu du paquet
 
@@ -22,9 +22,18 @@
 - **Défaut évité** : publiés dans un même dossier, le service et l’interface se partageaient trois bibliothèques du runtime de versions différentes. Ils sont désormais séparés ; les fichiers du service sont identiques à une publication isolée.
 - Les deux programmes du paquet démarrent sans runtime .NET externe ; autodiagnostic complet (TPM, DPAPI, mesures, inventaire).
 
-## 3. À vérifier par l’installation réelle (droits administrateur)
+## 3. Installation réelle sur le poste de développement (22/12/2026)
 
-Installation par double-clic, autodiagnostic sous le compte virtuel, interface au démarrage de session, désinstallation propre. Résultats à consigner ici.
+| Contrôle | Résultat |
+|---|---|
+| Installation par double-clic | Réussie après correction de la condition « Windows 11 » (Windows Installer annonce les valeurs de Windows 8.1 ; version réelle lue dans le registre) |
+| Service | En cours d’exécution sous `NT SERVICE\PcSentinelAgent`, démarrage automatique **différé**, SID de service `UNRESTRICTED`, redémarrage après incident (60 s, remise à zéro quotidienne), 65 Mio de mémoire |
+| Autodiagnostic **sous le compte du service** | Compte, base locale, chiffrement DPAPI, **puce TPM utilisable**, 6 mesures, inventaire complet (70 éléments, dont les disques) |
+| Dossier de données | Accès refusé à un utilisateur standard (attendu) |
+| Interface | Ouverte en fin d’installation, « Poste non enrôlé » affiché ; raccourci du menu Démarrer et lancement à l’ouverture de session présents |
+| Journal Windows | Événements de la source « PcSentinel Agent » lisibles par un utilisateur standard |
+
+Réserve levée : le fonctionnement sous le compte virtuel (DPAPI, puce TPM, WMI, registre) était à vérifier depuis la tâche 4.6 ; il est confirmé.
 
 ## 4. Limites
 

@@ -1,6 +1,6 @@
 # PC Sentinel · 4.9 — Service Windows
 
-**Tâche en cours de validation (21/12/2026).** Code, tests et scripts terminés ; la vérification sous le compte virtuel du service nécessite l’exécution du script d’installation par un administrateur (section 4).
+**Tâche réalisée (21/12/2026), vérifiée sur le poste le 22/12/2026.** Code, tests et scripts terminés ; la vérification sous le compte virtuel du service nécessite l’exécution du script d’installation par un administrateur (section 4).
 
 ## 1. Architecture
 
@@ -29,7 +29,7 @@ Solution complète : **395 tests réussis**, compilation sans avertissement. Pub
 
 ## 4. Vérification sous le compte du service
 
-À compléter après exécution du script d’installation : autodiagnostic sous `NT SERVICE\PcSentinelAgent`, démarrage automatique, redémarrage du poste sans session ouverte.
+Vérifié le 22/12/2026 par l’installateur MSI (`docs/phase-04/PC-Sentinel-Installateur-agent.md`) : service sous `NT SERVICE\PcSentinelAgent`, démarrage automatique différé, autodiagnostic entièrement réussi sous ce compte (DPAPI, puce TPM, mesures, inventaire). Reste à observer : démarrage après un redémarrage du poste sans session ouverte.
 
 ## 5. Limites
 
