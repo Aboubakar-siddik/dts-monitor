@@ -1,0 +1,97 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using PcSentinel.Server.Common;
+using PcSentinel.ServerManager.Desktop.Services;
+
+namespace PcSentinel.ServerManager.Desktop.ViewModels;
+
+/// <summary>Fenêtre principale : navigation, actualisation périodique, compte à rebours du code d'enrôlement.</summary>
+internal sealed partial class MainViewModel : ObservableObject
+{
+    private readonly TimeProvider _time;
+    private int _ticks;
+
+    public MainViewModel(IServiceControl service, IEdgeAdminClient admin, IProvisioner provisioner, ILogReader logs, IClipboard clipboard, EdgePaths paths, TimeProvider time)
+    {
+        _time = time;
+        Setup = new SetupViewModel(provisioner, service, admin, paths, time);
+        Status = new StatusViewModel(service, admin, clipboard, () => Setup.IsConfigured);
+        Enroll = new EnrollViewModel(admin, clipboard, time);
+        Devices = new DevicesViewModel(admin, time);
+        Log = new LogViewModel(logs);
+        Setup.Completed += async (_, _) =>
+        {
+            await RefreshAsync();
+            CurrentPage = Enroll;
+        };
+        CurrentPage = Setup.IsConfigured ? Status : Setup;
+        Footer = string.Empty;
+    }
+
+    public StatusViewModel Status { get; }
+
+    public EnrollViewModel Enroll { get; }
+
+    public DevicesViewModel Devices { get; }
+
+    public SetupViewModel Setup { get; }
+
+    public LogViewModel Log { get; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsStatusPage), nameof(IsEnrollPage), nameof(IsDevicesPage), nameof(IsSetupPage), nameof(IsLogPage))]
+    public partial object CurrentPage { get; set; }
+
+    public bool IsStatusPage => CurrentPage == Status;
+
+    public bool IsEnrollPage => CurrentPage == Enroll;
+
+    public bool IsDevicesPage => CurrentPage == Devices;
+
+    public bool IsSetupPage => CurrentPage == Setup;
+
+    public bool IsLogPage => CurrentPage == Log;
+
+    [ObservableProperty]
+    public partial string Footer { get; set; }
+
+    /// <summary>Appelé chaque seconde : compte à rebours ; actualisation de la page visible toutes les 5 s.</summary>
+    public async Task TickAsync()
+    {
+        Enroll.Tick();
+        if (++_ticks % 5 == 0)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    [RelayCommand]
+    public async Task RefreshAsync()
+    {
+        await Status.RefreshAsync();
+        if (CurrentPage == Devices)
+        {
+            await Devices.RefreshAsync();
+        }
+        else if (CurrentPage == Log)
+        {
+            Log.Refresh();
+        }
+
+        Footer = $"Actualisé à {_time.GetLocalNow():HH:mm:ss} · gestionnaire 0.5.0";
+    }
+
+    [RelayCommand]
+    private async Task NavigateAsync(string page)
+    {
+        CurrentPage = page switch
+        {
+            "enroll" => Enroll,
+            "devices" => Devices,
+            "setup" => Setup,
+            "log" => Log,
+            _ => Status,
+        };
+        await RefreshAsync();
+    }
+}

@@ -1,15 +1,8 @@
-using System.Windows;
-
 namespace PcSentinel.ServerManager.Desktop;
 
-/// <summary>
-/// Fenêtre principale provisoire de « PC Sentinel — Server Manager ».
-/// </summary>
-public partial class MainWindow : Window
+/// <summary>Fenêtre principale du gestionnaire.</summary>
+internal sealed partial class MainWindow
 {
-    /// <summary>
-    /// Initialise la fenêtre et ses composants définis en XAML.
-    /// </summary>
     public MainWindow()
     {
         InitializeComponent();

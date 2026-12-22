@@ -22,6 +22,7 @@
     <Project Path="tests/windows/PcSentinel.Architecture.Tests/PcSentinel.Architecture.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Contracts.Tests/PcSentinel.Contracts.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Server.Host.Tests/PcSentinel.Server.Host.Tests.csproj" />
+    <Project Path="tests/windows/PcSentinel.ServerManager.Desktop.Tests/PcSentinel.ServerManager.Desktop.Tests.csproj" />
     <Project Path="tests/windows/PcSentinel.Windows.LocalChannel.Tests/PcSentinel.Windows.LocalChannel.Tests.csproj" />
   </Folder>
 </Solution>
