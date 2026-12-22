@@ -1,0 +1,141 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <!--
+    PC Sentinel Agent : service Windows (compte virtuel NT SERVICE\PcSentinelAgent) et interface de l'utilisateur.
+    - Dossier de données %ProgramData%\PcSentinel\Agent réservé à SYSTEM, aux Administrateurs et au service (héritage coupé).
+    - Le poste reste « non enrôlé » après installation : aucune collecte ni aucun envoi avant l'enrôlement.
+    - Désinstallation : service et programmes supprimés ; données locales conservées (base, file).
+  -->
+  <Package Name="PC Sentinel Agent"
+           Manufacturer="PC Sentinel"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="{6A1E4C2B-7D3F-4B8A-9E25-3C1F0B7A8D41}"
+           Scope="perMachine"
+           Language="1036"
+           Codepage="1252"
+           Compressed="yes">
+
+    <SummaryInformation Description="PC Sentinel Agent - supervision du poste" Manufacturer="PC Sentinel" />
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente de PC Sentinel Agent est déjà installée." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Launch Condition="Installed OR (VersionNT64 AND WindowsBuild &gt;= 22000)"
+            Message="PC Sentinel Agent nécessite Windows 11 64 bits." />
+
+    <Icon Id="AppIcon" SourceFile="$(var.AssetsDir)pc-sentinel.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+    <Property Id="ARPCOMMENTS" Value="Agent de supervision PC Sentinel : collecte, file durable et envoi au serveur local." />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="CompanyFolder" Name="PcSentinel">
+        <Directory Id="INSTALLFOLDER" Name="Agent">
+          <Directory Id="SERVICEFOLDER" Name="Service" />
+          <Directory Id="INTERFACEFOLDER" Name="Interface" />
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DataCompanyFolder" Name="PcSentinel">
+        <Directory Id="DATAFOLDER" Name="Agent" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Agent" Title="PC Sentinel Agent" Level="1" AllowAbsent="no">
+      <Files Directory="SERVICEFOLDER" Include="$(var.ServiceDir)**">
+        <Exclude Files="$(var.ServiceDir)PcSentinel.Agent.Service.exe" />
+        <Exclude Files="$(var.ServiceDir)**.pdb" />
+      </Files>
+      <Files Directory="INTERFACEFOLDER" Include="$(var.InterfaceDir)**">
+        <Exclude Files="$(var.InterfaceDir)PcSentinel.Agent.Desktop.exe" />
+        <Exclude Files="$(var.InterfaceDir)**.pdb" />
+      </Files>
+      <ComponentRef Id="AgentService" />
+      <ComponentRef Id="AgentInterface" />
+      <ComponentRef Id="DataFolder" />
+      <ComponentRef Id="EventSource" />
+      <ComponentRef Id="InterfaceAutostart" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <Component Id="AgentService" Directory="SERVICEFOLDER">
+      <File Id="ServiceExe" Source="$(var.ServiceDir)PcSentinel.Agent.Service.exe" KeyPath="yes" />
+      <ServiceInstall Id="AgentServiceInstall"
+                      Name="PcSentinelAgent"
+                      DisplayName="PC Sentinel Agent"
+                      Description="Supervision PC Sentinel : collecte, file durable et envoi au serveur local."
+                      Type="ownProcess"
+                      Start="auto"
+                      ErrorControl="normal"
+                      Account="NT SERVICE\PcSentinelAgent"
+                      Vital="yes">
+        <util:ServiceConfig FirstFailureActionType="restart"
+                            SecondFailureActionType="restart"
+                            ThirdFailureActionType="restart"
+                            RestartServiceDelayInSeconds="60"
+                            ResetPeriodInDays="1" />
+      </ServiceInstall>
+      <ServiceControl Id="AgentServiceControl" Name="PcSentinelAgent" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+    </Component>
+
+    <Component Id="AgentInterface" Directory="INTERFACEFOLDER">
+      <File Id="DesktopExe" Source="$(var.InterfaceDir)PcSentinel.Agent.Desktop.exe" KeyPath="yes" />
+    </Component>
+
+    <!--
+      Démarrage automatique différé et SID de service : appliqués par sc.exe juste après la création du service et
+      avant son démarrage (la table MsiServiceConfig est documentée comme peu fiable).
+    -->
+    <SetProperty Id="ConfigureServiceSid" Sequence="execute" Before="ConfigureServiceSid"
+                 Value="&quot;[System64Folder]sc.exe&quot; sidtype PcSentinelAgent unrestricted" />
+    <CustomAction Id="ConfigureServiceSid" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
+    <SetProperty Id="ConfigureServiceStart" Sequence="execute" Before="ConfigureServiceStart"
+                 Value="&quot;[System64Folder]sc.exe&quot; config PcSentinelAgent start= delayed-auto" />
+    <CustomAction Id="ConfigureServiceStart" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
+    <InstallExecuteSequence>
+      <Custom Action="ConfigureServiceSid" After="InstallServices" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="ConfigureServiceStart" After="ConfigureServiceSid" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+    </InstallExecuteSequence>
+
+    <!-- Droits du dossier de données : SYSTEM, Administrateurs et service (SID du compte virtuel, déterministe). -->
+    <Component Id="DataFolder" Directory="DATAFOLDER" Guid="{0B6E1F2A-3C4D-4E5F-8A9B-1C2D3E4F5A6B}">
+      <CreateFolder>
+        <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;S-1-5-80-2602499193-2676264893-4209686725-820716466-328114111)" />
+      </CreateFolder>
+    </Component>
+
+    <!-- Source du journal d'événements Windows utilisée par le service. -->
+    <Component Id="EventSource" Directory="INSTALLFOLDER" Guid="{1C7F2A3B-4D5E-4F60-9B1C-2D3E4F5A6B7C}">
+      <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\EventLog\Application\PcSentinel Agent">
+        <RegistryValue Name="EventMessageFile" Type="expandable" Value="%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\EventLogMessages.dll" KeyPath="yes" />
+      </RegistryKey>
+    </Component>
+
+    <!-- Interface lancée, réduite près de l'horloge, à l'ouverture de chaque session. -->
+    <Component Id="InterfaceAutostart" Directory="INSTALLFOLDER" Guid="{2D8A3B4C-5E6F-4071-8C2D-3E4F5A6B7C8D}">
+      <RegistryValue Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Run" Name="PC Sentinel Agent" Type="string"
+                     Value="&quot;[INTERFACEFOLDER]PcSentinel.Agent.Desktop.exe&quot; --tray" KeyPath="yes" />
+    </Component>
+
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="{3E9B4C5D-6F70-4182-9D3E-4F5A6B7C8D9E}">
+      <Shortcut Id="AgentShortcut" Name="PC Sentinel Agent" Description="État, diagnostic et enrôlement du poste"
+                Target="[INTERFACEFOLDER]PcSentinel.Agent.Desktop.exe" WorkingDirectory="INTERFACEFOLDER" Icon="AppIcon" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\PcSentinel\Agent" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <!-- Assistant : licence, installation, puis ouverture facultative de l'interface (sans droits élevés). -->
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Ouvrir PC Sentinel Agent pour enrôler ce poste" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#DesktopExe]" />
+    <CustomAction Id="LaunchInterface" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" />
+    <UI>
+      <ui:WixUI Id="WixUI_Minimal" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchInterface"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+  </Package>
+</Wix>
