@@ -1,11 +1,13 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
+using PcSentinel.Agent.Application.Collection;
 using PcSentinel.Agent.Application.Delivery;
 using PcSentinel.Agent.Application.Enrollment;
 using PcSentinel.Agent.Application.Hosting;
 using PcSentinel.Agent.Application.Scheduling;
 using PcSentinel.Agent.Domain.Identity;
+using PcSentinel.Agent.Domain.Observations;
 using PcSentinel.Agent.Infrastructure.Identity;
 using PcSentinel.Agent.Infrastructure.Storage;
 using PcSentinel.Contracts.Agent;
@@ -27,6 +29,7 @@ public sealed class AgentLocalChannelHandlerTests : IAsyncLifetime
     private AgentRuntimeHolder _holder = null!;
     private AgentLocalChannelHandler _handler = null!;
     private EnrollmentService? _enrollment;
+    private RecentMeasurements _recent = null!;
 
     public async ValueTask InitializeAsync()
     {
@@ -39,7 +42,8 @@ public sealed class AgentLocalChannelHandlerTests : IAsyncLifetime
         var policy = new CollectionPolicyHolder();
         _enrollment = new EnrollmentService(_server, new CngMachineKeyStore("PcSentinelTest-"), store, identity, policy, _time);
         var supervisor = new AgentSupervisor(identity, policy, new NoSessionFactory(), _time);
-        _holder.Runtime = new AgentRuntime(database, store, identity, policy, _enrollment, supervisor, [new SelfCheckItem("Mesures", true, "6 observation(s)")]);
+        _recent = new RecentMeasurements(_time);
+        _holder.Runtime = new AgentRuntime(database, store, identity, policy, _enrollment, supervisor, [new SelfCheckItem("Mesures", true, "6 observation(s)")], _recent);
     }
 
     public ValueTask DisposeAsync()
@@ -65,6 +69,42 @@ public sealed class AgentLocalChannelHandlerTests : IAsyncLifetime
         Assert.Null(status.StorageProblem);
         Assert.Equal(0, status.Policy.Revision);
         Assert.Equal("Mesures", Assert.Single(status.SelfCheck).Name);
+    }
+
+    [Fact]
+    public async Task Un_utilisateur_standard_lit_les_mesures_recentes_avec_leur_qualite()
+    {
+        var now = _time.GetUtcNow();
+        _recent.Record(
+        [
+            Observation.Valid(Metric.CpuUsage, "system", now, 12.5),
+            Observation.Unavailable(Metric.Temperature, "cpu0", now, ObservationQuality.Unsupported),
+            Observation.Valid(Metric.NetworkReceived, "Wi-Fi", now, 15_000),
+        ]);
+
+        var response = await SendAsync(LocalChannelProtocol.GetMeasurements, Standard);
+
+        Assert.True(response.Ok);
+        var view = response.Payload!.Value.Deserialize(LocalChannelJson.Default.MeasurementsView)!;
+        Assert.Equal(["cpu.usage", "network.rx", "temperature"], view.Series.Select(series => series.Metric));
+        var cpu = view.Series[0];
+        Assert.Equal(("system", "percent", "valid", 12.5), (cpu.Component, cpu.Unit, cpu.Quality, cpu.Value!.Value));
+        Assert.Single(cpu.History);
+        var temperature = view.Series[2];
+        Assert.Equal(("unsupported", "celsius"), (temperature.Quality, temperature.Unit));
+        Assert.Null(temperature.Value);
+        Assert.Empty(temperature.History);
+    }
+
+    [Fact]
+    public async Task Les_mesures_sont_vides_tant_que_le_service_n_est_pas_initialise()
+    {
+        var handler = new AgentLocalChannelHandler(new AgentRuntimeHolder(_time), _time);
+
+        var response = await handler.HandleAsync(new LocalRequest(1, LocalChannelProtocol.GetMeasurements), Standard, _cancellation);
+
+        Assert.True(response.Ok);
+        Assert.Empty(response.Payload!.Value.Deserialize(LocalChannelJson.Default.MeasurementsView)!.Series);
     }
 
     [Theory]

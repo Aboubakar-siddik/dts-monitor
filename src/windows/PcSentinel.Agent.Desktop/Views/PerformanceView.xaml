@@ -1,0 +1,74 @@
+<UserControl x:Class="PcSentinel.Agent.Desktop.Views.PerformanceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:ClassModifier="internal">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,28">
+            <TextBlock Text="Performances" Style="{StaticResource PageTitle}" />
+            <Border Style="{StaticResource Banner}" Background="#EEF1F4">
+                <StackPanel>
+                    <TextBlock Text="{Binding Headline}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                    <TextBlock Text="{Binding HeadlineDetail}" Style="{StaticResource Secondary}" Margin="0,4,0,0"
+                               Visibility="{Binding HeadlineDetail, Converter={StaticResource EmptyToCollapsed}}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Visibility="{Binding HasHistory, Converter={StaticResource EmptyToCollapsed}}">
+                <StackPanel>
+                    <TextBlock Text="60 dernières minutes" Style="{StaticResource SectionTitle}" />
+                    <Grid Height="120" Margin="0,4,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="40" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="100 %" Style="{StaticResource Secondary}" FontSize="11" VerticalAlignment="Top" />
+                        <TextBlock Text="0 %" Style="{StaticResource Secondary}" FontSize="11" VerticalAlignment="Bottom" />
+                        <Border Grid.Column="1" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,0,1">
+                            <Viewbox Stretch="Fill">
+                                <Canvas Width="600" Height="120">
+                                    <Line X1="0" Y1="60" X2="600" Y2="60" Stroke="#E1E6EC" StrokeThickness="1" />
+                                    <Polyline Points="{Binding MemoryPoints}" Stroke="#8250DF" StrokeThickness="2" StrokeLineJoin="Round" />
+                                    <Polyline Points="{Binding CpuPoints}" Stroke="{StaticResource Accent}" StrokeThickness="2" StrokeLineJoin="Round" />
+                                </Canvas>
+                            </Viewbox>
+                        </Border>
+                    </Grid>
+                    <DockPanel Margin="40,0,0,8">
+                        <TextBlock DockPanel.Dock="Right" Text="maintenant" Style="{StaticResource Secondary}" FontSize="11" />
+                        <TextBlock Text="il y a 60 min" Style="{StaticResource Secondary}" FontSize="11" />
+                    </DockPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <Rectangle Width="14" Height="3" Fill="{StaticResource Accent}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding CpuSummary}" Foreground="{StaticResource TextPrimary}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Rectangle Width="14" Height="3" Fill="#8250DF" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding MemorySummary}" Foreground="{StaticResource TextPrimary}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <ItemsControl ItemsSource="{Binding Cards}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Width="300" Margin="0,0,16,16">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource Secondary}" />
+                                <TextBlock Text="{Binding Value}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,4"
+                                           Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
+                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Secondary}" FontSize="12"
+                                           Visibility="{Binding Detail, Converter={StaticResource EmptyToCollapsed}}" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

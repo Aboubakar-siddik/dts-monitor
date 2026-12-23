@@ -1,3 +1,4 @@
+using PcSentinel.Agent.Application.Collection;
 using PcSentinel.Agent.Application.Enrollment;
 using PcSentinel.Agent.Application.Hosting;
 using PcSentinel.Agent.Application.Scheduling;
@@ -13,6 +14,7 @@ namespace PcSentinel.Agent.Service;
 /// <param name="Enrollment">Service d'enrôlement.</param>
 /// <param name="Supervisor">Superviseur des travaux.</param>
 /// <param name="SelfCheck">Autodiagnostic du démarrage.</param>
+/// <param name="Recent">Mesures récentes affichées par l'interface locale.</param>
 internal sealed record AgentRuntime(
     AgentDatabase Database,
     SqliteIdentityStore IdentityStore,
@@ -20,7 +22,8 @@ internal sealed record AgentRuntime(
     CollectionPolicyHolder Policy,
     EnrollmentService Enrollment,
     AgentSupervisor Supervisor,
-    IReadOnlyList<SelfCheckItem> SelfCheck);
+    IReadOnlyList<SelfCheckItem> SelfCheck,
+    RecentMeasurements Recent);
 
 /// <summary>Accès partagé à l'état du service, renseigné au fil du démarrage.</summary>
 internal sealed class AgentRuntimeHolder(TimeProvider timeProvider)

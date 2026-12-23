@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using PcSentinel.Agent.Application.Collection;
 using PcSentinel.Agent.Application.Enrollment;
 using PcSentinel.Agent.Application.Hosting;
 using PcSentinel.Agent.Application.Scheduling;
@@ -63,9 +64,10 @@ internal sealed partial class AgentWorker(IOptions<AgentOptions> options, AgentR
         var keys = new CngMachineKeyStore();
         using var certificates = new InstallationCertificateSource(identity);
         using var enrollment = new EnrollmentService(new EdgeEnrollmentHttpClient(AgentOptions.Version, timeProvider), keys, identityStore, identity, policy, timeProvider);
-        var factory = new AgentSessionFactory(database, identity, policy, enrollment, identityStore, keys, certificates, timeProvider);
+        var recent = new RecentMeasurements(timeProvider);
+        var factory = new AgentSessionFactory(database, identity, policy, enrollment, identityStore, keys, certificates, timeProvider, recent);
         Supervisor = new AgentSupervisor(identity, policy, factory, timeProvider);
-        holder.Runtime = new AgentRuntime(database, identityStore, identity, policy, enrollment, Supervisor, selfCheck);
+        holder.Runtime = new AgentRuntime(database, identityStore, identity, policy, enrollment, Supervisor, selfCheck, recent);
         identity.Changed += (_, _) =>
         {
             var state = DescribeIdentity(identity);

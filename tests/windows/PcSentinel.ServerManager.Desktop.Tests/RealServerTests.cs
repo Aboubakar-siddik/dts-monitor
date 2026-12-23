@@ -67,7 +67,8 @@ public sealed class RealServerTests : IDisposable
             server = StartServer(payload, ownerPassword, appPassword);
             using var client = new EdgeAdminClient(paths);
             EdgeStatus? status = null;
-            for (var attempt = 0; attempt < 120 && status is null; attempt++)
+            // Démarrage de Node : jusqu'à 2 min quand toute la suite tourne en parallèle.
+            for (var attempt = 0; attempt < 480 && status is null; attempt++)
             {
                 try
                 {

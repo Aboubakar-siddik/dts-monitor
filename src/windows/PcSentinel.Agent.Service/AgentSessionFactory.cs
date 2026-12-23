@@ -28,7 +28,8 @@ internal sealed class AgentSessionFactory(
     SqliteIdentityStore identityStore,
     CngMachineKeyStore keys,
     IClientCertificateSource certificates,
-    TimeProvider timeProvider) : IAgentSessionFactory
+    TimeProvider timeProvider,
+    RecentMeasurements? recent = null) : IAgentSessionFactory
 {
     public async Task<AgentSession> CreateAsync(InstallationRecord? installation, CancellationToken cancellationToken)
     {
@@ -69,8 +70,8 @@ internal sealed class AgentSessionFactory(
         IScheduledJob[] jobs =
         [
             new IdentityJob(enrollment, identity, keys, identityStore, client, timeProvider),
-            Gate(new MeasurementJob("measurements", fastCollectors, outbox, CollectionIntervals.Measurements, TimeSpan.FromSeconds(30))),
-            Gate(new MeasurementJob("volumes", volumeCollectors, outbox, CollectionIntervals.Volumes, TimeSpan.FromSeconds(30))),
+            Gate(new MeasurementJob("measurements", fastCollectors, outbox, CollectionIntervals.Measurements, TimeSpan.FromSeconds(30), recent)),
+            Gate(new MeasurementJob("volumes", volumeCollectors, outbox, CollectionIntervals.Volumes, TimeSpan.FromSeconds(30), recent)),
             Gate(new InventoryJob(inventory, new SqliteInventoryStateStore(database, installation.Id), outbox, policy, timeProvider, TimeSpan.FromMinutes(3))),
             Gate(new DeliveryJob(outbox, client, RetryPolicy.CreateDefault(Random.Shared.NextDouble), timeProvider, TimeSpan.FromMinutes(2), identity)),
             Gate(new HeartbeatJob(client, outbox, policy, policyStore, timeProvider, AgentOptions.Version, TimeSpan.FromSeconds(30), identity)),

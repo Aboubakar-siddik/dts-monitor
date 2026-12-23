@@ -1,6 +1,8 @@
 using System.Text.Json;
+using PcSentinel.Agent.Application.Collection;
 using PcSentinel.Agent.Application.Enrollment;
 using PcSentinel.Agent.Domain.Identity;
+using PcSentinel.Agent.Domain.Observations;
 using PcSentinel.Agent.Domain.Policies;
 using PcSentinel.Agent.Infrastructure.Storage;
 using PcSentinel.Windows.LocalChannel;
@@ -20,6 +22,9 @@ internal sealed class AgentLocalChannelHandler(AgentRuntimeHolder holder, TimePr
         {
             case LocalChannelProtocol.GetStatus:
                 return LocalResponse.Success(await BuildStatusAsync(caller, cancellationToken).ConfigureAwait(false));
+            case LocalChannelProtocol.GetMeasurements:
+                // Mesures du poste (processeur, mémoire, réseau, espace libre) : non confidentielles, lisibles par tout utilisateur.
+                return LocalResponse.Success(BuildMeasurements(holder.Runtime?.Recent));
             case LocalChannelProtocol.CheckServer:
             case LocalChannelProtocol.StartEnrollment:
             case LocalChannelProtocol.ResumeEnrollment:
@@ -127,6 +132,61 @@ internal sealed class AgentLocalChannelHandler(AgentRuntimeHolder holder, TimePr
             jobs,
             runtime.SelfCheck.Select(item => new SelfCheckView(item.Name, item.Succeeded, item.Detail)).ToArray());
     }
+
+    /// <summary>Mesures récentes au format du canal local ; vide tant que la collecte n'a pas commencé.</summary>
+    internal static MeasurementsView BuildMeasurements(RecentMeasurements? recent)
+    {
+        if (recent is null)
+        {
+            return new MeasurementsView(null, []);
+        }
+
+        var series = recent.Snapshot()
+            .Select(item => new MeasurementSeriesView(
+                MetricName(item.Latest.Metric),
+                item.Latest.Component,
+                UnitName(item.Latest.Unit),
+                QualityName(item.Latest.Quality),
+                item.Latest.Value,
+                item.Latest.MeasuredAt,
+                item.History.Select(point => new MeasurementPointView(point.Minute, point.Value)).ToArray()))
+            .ToArray();
+        return new MeasurementsView(recent.CollectingSince, series);
+    }
+
+    private static string MetricName(Metric metric) => metric switch
+    {
+        Metric.CpuUsage => "cpu.usage",
+        Metric.MemoryUsed => "memory.used",
+        Metric.MemoryAvailable => "memory.available",
+        Metric.VolumeFree => "volume.free",
+        Metric.NetworkReceived => "network.rx",
+        Metric.NetworkSent => "network.tx",
+        Metric.GpuUsage => "gpu.usage",
+        Metric.Temperature => "temperature",
+        _ => metric.ToString(),
+    };
+
+    private static string UnitName(MeasurementUnit unit) => unit switch
+    {
+        MeasurementUnit.Percent => "percent",
+        MeasurementUnit.Bytes => "bytes",
+        MeasurementUnit.BytesPerSecond => "bytesPerSecond",
+        MeasurementUnit.Celsius => "celsius",
+        _ => unit.ToString(),
+    };
+
+    private static string QualityName(ObservationQuality quality) => quality switch
+    {
+        ObservationQuality.Valid => "valid",
+        ObservationQuality.Unsupported => "unsupported",
+        ObservationQuality.Denied => "denied",
+        ObservationQuality.Error => "error",
+        ObservationQuality.Disabled => "disabled",
+        ObservationQuality.Stale => "stale",
+        ObservationQuality.Warming => "warming",
+        _ => quality.ToString(),
+    };
 
     private static PolicyView View(CollectionPolicy policy) =>
         new(policy.Revision, (int)policy.Heartbeat.TotalSeconds, (int)policy.Sample.TotalSeconds, (int)policy.Inventory.TotalHours);

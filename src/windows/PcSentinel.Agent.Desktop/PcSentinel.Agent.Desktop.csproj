@@ -10,7 +10,7 @@
     <RootNamespace>PcSentinel.Agent.Desktop</RootNamespace>
     <AssemblyName>PcSentinel.Agent.Desktop</AssemblyName>
     <ApplicationIcon>Assets\pc-sentinel.ico</ApplicationIcon>
-    <Version>0.4.11</Version>
+    <Version>0.4.12</Version>
   </PropertyGroup>
 
   <ItemGroup>

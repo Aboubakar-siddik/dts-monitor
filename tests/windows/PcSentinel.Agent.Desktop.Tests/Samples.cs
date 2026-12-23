@@ -41,6 +41,24 @@ internal static class Samples
                 new JobView("heartbeat", "Succeeded", "Signe de vie non reçu par le serveur.", ["Unreachable"], 20, 240, false),
             ],
             SelfCheck);
+
+    public static MeasurementsView Measurements()
+    {
+        MeasurementPointView[] History(Func<int, double> value) =>
+            Enumerable.Range(0, 60).Select(minute => new MeasurementPointView(Now.AddMinutes(minute - 60), value(minute))).ToArray();
+
+        return new MeasurementsView(Now.AddHours(-2),
+        [
+            new("cpu.usage", "system", "percent", "valid", 23.4, Now.AddSeconds(-20), History(minute => 15 + (minute % 12 * 3))),
+            new("memory.used", "system", "bytes", "valid", 5_200_000_000, Now.AddSeconds(-20), History(minute => 5_000_000_000 + (minute * 4_000_000))),
+            new("memory.available", "system", "bytes", "valid", 11_700_000_000, Now.AddSeconds(-20), History(minute => 11_900_000_000 - (minute * 4_000_000))),
+            new("network.rx", "Ethernet", "bytesPerSecond", "valid", 15_000, Now.AddSeconds(-20), []),
+            new("network.tx", "Ethernet", "bytesPerSecond", "valid", 4_000, Now.AddSeconds(-20), []),
+            new("volume.free", "C:", "bytes", "valid", 37_400_000_000, Now.AddMinutes(-3), []),
+            new("gpu.usage", "gpu0", "percent", "unsupported", null, Now.AddSeconds(-20), []),
+            new("temperature", "cpu0", "celsius", "unsupported", null, Now.AddSeconds(-20), []),
+        ]);
+    }
 }
 
 /// <summary>Service simulé pour les tests de l'interface.</summary>
@@ -57,6 +75,14 @@ internal sealed class FakeConnection : IAgentConnection
     public List<string> Calls { get; } = [];
 
     public string? LastCode { get; private set; }
+
+    public MeasurementsView Measurements { get; set; } = new(null, []);
+
+    public Task<MeasurementsView> GetMeasurementsAsync(CancellationToken cancellationToken)
+    {
+        Calls.Add("measurements");
+        return Failure is not null ? Task.FromException<MeasurementsView>(Failure) : Task.FromResult(Measurements);
+    }
 
     public Task<AgentStatusView> GetStatusAsync(CancellationToken cancellationToken)
     {

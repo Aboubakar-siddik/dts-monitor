@@ -47,10 +47,16 @@ public sealed class VisualRenderingTests
             Render(output, "4-enrolement-utilisateur-standard", main => main.Enrollment, connection => connection.Status = Samples.NotEnrolled(Samples.StandardUser));
             Render(output, "5-enrolement-administrateur", main => main.Enrollment, connection => connection.Status = Samples.NotEnrolled(Samples.Administrator), verify: true);
             Render(output, "6-diagnostic", main => main.Diagnostic, connection => connection.Status = Samples.Active(Samples.StandardUser));
+            Render(output, "7-performances", main => main.Performance, connection =>
+            {
+                connection.Status = Samples.Active(Samples.StandardUser);
+                connection.Measurements = Samples.Measurements();
+            });
+            Render(output, "8-parametres", main => main.Settings, connection => connection.Status = Samples.Active(Samples.StandardUser));
         });
 
         Assert.Empty(bindingErrors);
-        Assert.Equal(6, Directory.GetFiles(output, "*.png").Length);
+        Assert.Equal(8, Directory.GetFiles(output, "*.png").Count(file => !Path.GetFileName(file).StartsWith("serveur-", StringComparison.Ordinal)));
     }
 
     private static void Render(string output, string name, Func<MainViewModel, object> page, Action<FakeConnection> setup, bool verify = false)
@@ -58,6 +64,7 @@ public sealed class VisualRenderingTests
         var connection = new FakeConnection();
         setup(connection);
         var main = new MainViewModel(connection, new FakeElevation(true), new FakeTimeProvider(Samples.Now));
+        main.CurrentPage = page(main);
         main.RefreshAsync().GetAwaiter().GetResult();
         if (verify)
         {

@@ -6,7 +6,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>PcSentinel.Agent.Service</RootNamespace>
     <AssemblyName>PcSentinel.Agent.Service</AssemblyName>
-    <Version>0.4.11</Version>
+    <Version>0.4.12</Version>
     <!-- WMI et COM : pas de publication Native AOT ni de réduction de code (constat de la tâche 4.4). -->
     <PublishAot>false</PublishAot>
     <PublishTrimmed>false</PublishTrimmed>

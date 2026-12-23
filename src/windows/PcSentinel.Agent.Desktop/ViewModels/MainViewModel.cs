@@ -17,7 +17,10 @@ internal sealed partial class MainViewModel : ObservableObject
         _timeProvider = timeProvider;
         Home = new HomeViewModel();
         Diagnostic = new DiagnosticViewModel();
+        Performance = new PerformanceViewModel();
+        Settings = new SettingsViewModel();
         Enrollment = new EnrollmentViewModel(connection, elevation);
+        Settings.ChangeServerRequested += (_, _) => CurrentPage = Enrollment;
         Enrollment.Enrolled += async (_, _) =>
         {
             await RefreshAsync();
@@ -31,15 +34,23 @@ internal sealed partial class MainViewModel : ObservableObject
 
     public DiagnosticViewModel Diagnostic { get; }
 
+    public PerformanceViewModel Performance { get; }
+
+    public SettingsViewModel Settings { get; }
+
     public EnrollmentViewModel Enrollment { get; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsHomePage), nameof(IsDiagnosticPage), nameof(IsEnrollmentPage))]
+    [NotifyPropertyChangedFor(nameof(IsHomePage), nameof(IsPerformancePage), nameof(IsDiagnosticPage), nameof(IsSettingsPage), nameof(IsEnrollmentPage))]
     public partial object CurrentPage { get; set; }
 
     public bool IsHomePage => CurrentPage == Home;
 
+    public bool IsPerformancePage => CurrentPage == Performance;
+
     public bool IsDiagnosticPage => CurrentPage == Diagnostic;
+
+    public bool IsSettingsPage => CurrentPage == Settings;
 
     public bool IsEnrollmentPage => CurrentPage == Enrollment;
 
@@ -62,6 +73,12 @@ internal sealed partial class MainViewModel : ObservableObject
             Home.Update(status, now);
             Diagnostic.Update(status);
             Enrollment.UpdateContext(status);
+            Settings.Update(status);
+            if (CurrentPage == Performance)
+            {
+                Performance.Update(await _connection.GetMeasurementsAsync(CancellationToken.None), status.Installation is { Status: "Active" }, now);
+            }
+
             IsServiceAvailable = true;
             Footer = $"Actualisé à {now.ToLocalTime():HH:mm:ss} · agent {status.ServiceVersion}";
         }
@@ -70,6 +87,8 @@ internal sealed partial class MainViewModel : ObservableObject
             Home.ShowUnavailable(unavailable.Message);
             Diagnostic.ShowUnavailable(unavailable.Message);
             Enrollment.ShowUnavailable();
+            Performance.ShowUnavailable(unavailable.Message);
+            Settings.ShowUnavailable(unavailable.Message);
             IsServiceAvailable = false;
             Footer = $"Service injoignable à {now.ToLocalTime():HH:mm:ss}";
         }
@@ -78,13 +97,19 @@ internal sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Navigate(string page)
+    private async Task NavigateAsync(string page)
     {
         CurrentPage = page switch
         {
+            "performance" => Performance,
             "diagnostic" => Diagnostic,
+            "settings" => Settings,
             "enrollment" => Enrollment,
             _ => Home,
         };
+        if (CurrentPage == Performance)
+        {
+            await RefreshAsync();
+        }
     }
 }

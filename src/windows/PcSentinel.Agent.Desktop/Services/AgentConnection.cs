@@ -7,6 +7,8 @@ internal interface IAgentConnection
 {
     Task<AgentStatusView> GetStatusAsync(CancellationToken cancellationToken);
 
+    Task<MeasurementsView> GetMeasurementsAsync(CancellationToken cancellationToken);
+
     Task<EnrollmentReply> CheckServerAsync(string address, string fingerprint, CancellationToken cancellationToken);
 
     Task<EnrollmentReply> EnrollAsync(string address, string fingerprint, string code, CancellationToken cancellationToken);
@@ -27,6 +29,9 @@ internal sealed class PipeAgentConnection(string? expectedServiceName) : IAgentC
 
     public Task<AgentStatusView> GetStatusAsync(CancellationToken cancellationToken) =>
         UseAsync(client => client.GetStatusAsync(cancellationToken), cancellationToken);
+
+    public Task<MeasurementsView> GetMeasurementsAsync(CancellationToken cancellationToken) =>
+        UseAsync(client => client.GetMeasurementsAsync(cancellationToken), cancellationToken);
 
     public Task<EnrollmentReply> CheckServerAsync(string address, string fingerprint, CancellationToken cancellationToken) =>
         UseAsync(client => client.CheckServerAsync(new ServerCheckRequest(address, fingerprint), cancellationToken), cancellationToken);

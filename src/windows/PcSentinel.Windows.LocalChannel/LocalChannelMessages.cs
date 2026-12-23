@@ -26,6 +26,9 @@ public static class LocalChannelProtocol
 
     /// <summary>Reprise d'une demande d'enrôlement en attente (administrateur).</summary>
     public const string ResumeEnrollment = "enrollment.resume";
+
+    /// <summary>Mesures récentes du poste (tout utilisateur connecté ; ajout rétrocompatible de la tâche 4.11 partie 2).</summary>
+    public const string GetMeasurements = "measurements.get";
 }
 
 /// <summary>Codes d'erreur du protocole local.</summary>
@@ -171,6 +174,26 @@ public sealed record AgentStatusView(
     IReadOnlyList<JobView> Jobs,
     IReadOnlyList<SelfCheckView> SelfCheck);
 
+/// <summary>Valeur retenue pour une minute.</summary>
+/// <param name="Minute">Début de la minute (UTC).</param>
+/// <param name="Value">Valeur.</param>
+public sealed record MeasurementPointView(DateTimeOffset Minute, double Value);
+
+/// <summary>Série de mesures récente.</summary>
+/// <param name="Metric">Indicateur au format du contrat (cpu.usage, memory.used…).</param>
+/// <param name="Component">Composant mesuré (system, C:, nom d'interface…).</param>
+/// <param name="Unit">Unité (percent, bytes, bytesPerSecond, celsius).</param>
+/// <param name="Quality">Qualité de la dernière observation (valid, unsupported, denied, error, disabled, stale, warming).</param>
+/// <param name="Value">Dernière valeur, si elle est valide.</param>
+/// <param name="MeasuredAt">Date de la dernière observation.</param>
+/// <param name="History">Une valeur par minute sur les 60 dernières minutes.</param>
+public sealed record MeasurementSeriesView(string Metric, string Component, string Unit, string Quality, double? Value, DateTimeOffset MeasuredAt, IReadOnlyList<MeasurementPointView> History);
+
+/// <summary>Mesures récentes du poste.</summary>
+/// <param name="CollectingSince">Première mesure retenue depuis le démarrage du service.</param>
+/// <param name="Series">Séries.</param>
+public sealed record MeasurementsView(DateTimeOffset? CollectingSince, IReadOnlyList<MeasurementSeriesView> Series);
+
 /// <summary>Sérialisation du protocole local (générée à la compilation).</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(LocalRequest))]
@@ -179,4 +202,5 @@ public sealed record AgentStatusView(
 [JsonSerializable(typeof(EnrollmentStartRequest))]
 [JsonSerializable(typeof(EnrollmentReply))]
 [JsonSerializable(typeof(AgentStatusView))]
+[JsonSerializable(typeof(MeasurementsView))]
 public sealed partial class LocalChannelJson : JsonSerializerContext;

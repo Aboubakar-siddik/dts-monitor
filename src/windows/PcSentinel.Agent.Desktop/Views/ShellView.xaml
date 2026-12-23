@@ -9,6 +9,12 @@
         <DataTemplate DataType="{x:Type vm:HomeViewModel}">
             <views:HomeView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PerformanceViewModel}">
+            <views:PerformanceView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+            <views:SettingsView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:DiagnosticViewModel}">
             <views:DiagnosticView />
         </DataTemplate>
@@ -38,8 +44,12 @@
             <StackPanel Margin="10,0">
                 <Button Content="Accueil" Style="{StaticResource NavButton}" Tag="{Binding IsHomePage}"
                         Command="{Binding NavigateCommand}" CommandParameter="home" />
+                <Button Content="Performances" Style="{StaticResource NavButton}" Tag="{Binding IsPerformancePage}"
+                        Command="{Binding NavigateCommand}" CommandParameter="performance" />
                 <Button Content="Diagnostic" Style="{StaticResource NavButton}" Tag="{Binding IsDiagnosticPage}"
                         Command="{Binding NavigateCommand}" CommandParameter="diagnostic" />
+                <Button Content="Paramètres" Style="{StaticResource NavButton}" Tag="{Binding IsSettingsPage}"
+                        Command="{Binding NavigateCommand}" CommandParameter="settings" />
                 <Button Content="Enrôlement" Style="{StaticResource NavButton}" Tag="{Binding IsEnrollmentPage}"
                         Command="{Binding NavigateCommand}" CommandParameter="enrollment" />
             </StackPanel>

@@ -213,4 +213,76 @@ public sealed class ViewModelTests
         Assert.StartsWith("Empreinte invalide", main.Enrollment.Result, StringComparison.Ordinal);
         Assert.False(main.Enrollment.IsBusy);
     }
+
+    [Fact]
+    public async Task Les_performances_affichent_les_mesures_avec_leur_raison_d_absence_et_les_courbes()
+    {
+        _connection.Status = Samples.Active(Samples.StandardUser);
+        _connection.Measurements = Samples.Measurements();
+        var main = Create();
+
+        await main.NavigateCommand.ExecuteAsync("performance");
+
+        var performance = main.Performance;
+        Assert.True(main.IsPerformancePage);
+        Assert.Contains("measurements", _connection.Calls);
+        Assert.Equal("Mesures du poste", performance.Headline);
+        Assert.Contains(performance.Cards, card => card.Title == "Processeur" && card.Value == "23,4 %");
+        Assert.Contains(performance.Cards, card => card.Title == "Mémoire" && card.Value == "5,2 Go utilisés sur 16,9 Go" && card.Detail.StartsWith("31 % utilisés", StringComparison.Ordinal));
+        Assert.Contains(performance.Cards, card => card.Title == "Réseau (Ethernet)" && card.Value == "reçu 15 ko/s · envoyé 4 ko/s");
+        Assert.Contains(performance.Cards, card => card.Title == "Espace libre (C:)" && card.Value == "37,4 Go");
+        Assert.Contains(performance.Cards, card => card.Title == "Température (cpu0)" && card.Value == "non disponible sur ce poste" && card.Severity == Severity.Neutral);
+        Assert.True(performance.HasHistory);
+        Assert.Equal(60, performance.CpuPoints.Count);
+        Assert.All(performance.CpuPoints, point => Assert.InRange(point.Y, 0, PerformanceViewModel.ChartHeight));
+        Assert.InRange(performance.CpuPoints[^1].X, PerformanceViewModel.ChartWidth - 15, PerformanceViewModel.ChartWidth);
+        Assert.StartsWith("Processeur : moyenne", performance.CpuSummary, StringComparison.Ordinal);
+        Assert.Equal(60, performance.MemoryPoints.Count);
+    }
+
+    [Fact]
+    public async Task Sans_mesure_les_performances_expliquent_pourquoi()
+    {
+        _connection.Status = Samples.NotEnrolled(Samples.StandardUser);
+        var main = Create();
+
+        await main.NavigateCommand.ExecuteAsync("performance");
+
+        Assert.Equal("Aucune mesure pour l'instant", main.Performance.Headline);
+        Assert.Contains("une fois le poste enrôlé", main.Performance.HeadlineDetail, StringComparison.Ordinal);
+        Assert.Empty(main.Performance.Cards);
+        Assert.False(main.Performance.HasHistory);
+    }
+
+    [Fact]
+    public async Task Les_parametres_presentent_la_configuration_en_lecture_seule_et_menent_a_l_enrolement()
+    {
+        _connection.Status = Samples.Active(Samples.StandardUser);
+        var main = Create();
+        await main.RefreshAsync();
+        await main.NavigateCommand.ExecuteAsync("settings");
+
+        var settings = main.Settings;
+        Assert.True(main.IsSettingsPage);
+        Assert.Contains(settings.Connection, line => line.Label == "Serveur local" && line.Value == "https://192.168.1.10:8443/");
+        Assert.Contains(settings.Connection, line => line.Label == "Clé de l'agent" && line.Value.StartsWith("Protégée par la puce TPM", StringComparison.Ordinal));
+        Assert.Contains(settings.Collection, line => line.Label == "Origine" && line.Value == "Politique du serveur, révision 3");
+        Assert.Contains(settings.Collection, line => line.Label == "Mesures" && line.Value == "toutes les 1 min");
+        Assert.Contains(settings.Service, line => line.Label == "Version du service" && line.Value == "0.4.11");
+
+        settings.ChangeServerCommand.Execute(null);
+        Assert.True(main.IsEnrollmentPage);
+    }
+
+    [Fact]
+    public async Task Les_parametres_d_un_poste_non_enrole_indiquent_la_politique_locale()
+    {
+        _connection.Status = Samples.NotEnrolled(Samples.StandardUser);
+        var main = Create();
+
+        await main.RefreshAsync();
+
+        Assert.Contains(main.Settings.Connection, line => line.Value == "Aucun : poste non enrôlé");
+        Assert.Contains(main.Settings.Collection, line => line.Value.StartsWith("Politique locale par défaut", StringComparison.Ordinal));
+    }
 }

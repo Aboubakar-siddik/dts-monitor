@@ -69,7 +69,8 @@ public sealed class RealServerTests : IDisposable
 
     private static async Task WaitForAsync(EdgePaths paths, string text, Task run)
     {
-        for (var attempt = 0; attempt < 300; attempt++)
+        // Démarrage de Node (NestJS, contrat, autorité, migrations) : jusqu'à 2 min quand toute la suite tourne en parallèle.
+        for (var attempt = 0; attempt < 1200; attempt++)
         {
             if (run.IsCompleted)
             {
