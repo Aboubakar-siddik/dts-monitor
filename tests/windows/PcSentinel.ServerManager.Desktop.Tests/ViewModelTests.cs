@@ -2,6 +2,7 @@ using Microsoft.Extensions.Time.Testing;
 using PcSentinel.Server.Common;
 using PcSentinel.ServerManager.Desktop.Services;
 using PcSentinel.ServerManager.Desktop.ViewModels;
+using WpfPoint = System.Windows.Point;
 
 namespace PcSentinel.ServerManager.Desktop.Tests;
 
@@ -230,4 +231,103 @@ public sealed class ViewModelTests : IDisposable
         var next = new MainViewModel(_service, _admin, _provisioner, new FakeLogReader(), _clipboard, Paths, _time);
         Assert.Same(next.Status, next.CurrentPage);
     }
+
+    [Fact]
+    public async Task La_conservation_des_mesures_se_regle_sans_relancer_l_assistant_et_redemarre_le_service()
+    {
+        var setup = Setup();
+        Assert.False(setup.ApplyRetentionCommand.CanExecute(null));
+        setup.AdminPassword = "x";
+        setup.RetentionDays = 14;
+        await setup.ConfigureCommand.ExecuteAsync(null);
+        Assert.Equal(14, EdgeConfigStore.Load(Paths)!.RetentionDays);
+
+        _service.Calls.Clear();
+        setup.RetentionDays = 7;
+        await setup.ApplyRetentionCommand.ExecuteAsync(null);
+
+        Assert.Equal(7, EdgeConfigStore.Load(Paths)!.RetentionDays);
+        Assert.Equal(["stop", "start"], _service.Calls);
+        Assert.Contains("7 jours", setup.RetentionMessage, StringComparison.Ordinal);
+        Assert.Equal(7, Setup().RetentionDays);
+
+        _service.Calls.Clear();
+        await setup.ApplyRetentionCommand.ExecuteAsync(null);
+        Assert.Empty(_service.Calls);
+        Assert.Contains("déjà", setup.RetentionMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task L_historique_lit_la_periode_choisie_et_se_recharge_quand_on_change_d_indicateur_ou_de_periode()
+    {
+        var history = new HistoryViewModel(_admin, "a-i-1", _time);
+
+        await history.LoadAsync();
+
+        var first = Assert.Single(_admin.SeriesRequests);
+        Assert.Equal(("a-i-1", "cpu.usage", Samples.Now.AddHours(-24), Samples.Now), first);
+        Assert.True(history.HasData);
+        Assert.Empty(history.Message);
+        Assert.Equal("100,0 %", history.MaximumLabel);
+        Assert.Equal(2, history.Segments.Count);
+        Assert.Contains("Système : moyenne", Assert.Single(history.Legend).Text, StringComparison.Ordinal);
+        Assert.Contains("une toutes les 60 s", history.LevelLabel, StringComparison.Ordinal);
+
+        history.SelectedMetric = history.Metrics.Single(metric => metric.Metric == "volume.free");
+        history.SelectedPeriod = history.Periods.Single(period => period.Label == "7 jours");
+        await history.LoadAsync();
+
+        Assert.Equal(("a-i-1", "volume.free", Samples.Now.AddDays(-7), Samples.Now), _admin.SeriesRequests[^1]);
+        Assert.Equal(2, history.Legend.Count);
+        Assert.Equal(4, history.Segments.Count);
+        Assert.Contains("moyenne horaire la plus haute", history.Legend[0].Text, StringComparison.Ordinal);
+        Assert.StartsWith("Moyennes horaires.", history.LevelLabel, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task L_historique_signale_l_absence_de_mesures_et_les_erreurs_du_serveur()
+    {
+        _admin.Series = (_, _, _) => [];
+        var history = new HistoryViewModel(_admin, "a-i-1", _time);
+        await history.LoadAsync();
+        Assert.False(history.HasData);
+        Assert.Equal("Aucune mesure « Processeur » reçue sur cette période.", history.Message);
+
+        _admin.SeriesFailure = new EdgeAdminException("Le serveur ne répond pas : il est arrêté ou en cours de démarrage.");
+        await history.LoadAsync();
+        Assert.False(history.HasData);
+        Assert.Empty(history.Segments);
+        Assert.StartsWith("Le serveur ne répond pas", history.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Une_lacune_ou_un_point_sans_moyenne_interrompt_la_courbe_sans_etre_trace_comme_zero()
+    {
+        var start = Samples.Now.AddHours(-1);
+        SeriesPoint Point(int minute, double? average) => new(start.AddMinutes(minute), 60, average is null ? 0 : 1, 1, average, "percent", "system");
+
+        var chart = HistoryViewModel.Build(
+            [Point(0, 10), Point(1, 20), Point(2, null), Point(3, 50), Point(10, 100), Point(11, 0)],
+            start,
+            Samples.Now);
+
+        var curve = Assert.Single(chart.Curves);
+        Assert.Equal(3, curve.Segments.Count);
+        Assert.Equal(new WpfPoint[] { new(0, 126), new(10, 112) }, curve.Segments[0]);
+        Assert.Equal(2, curve.Segments[1].Count);
+        Assert.Equal(new WpfPoint(28, 70), curve.Segments[1][0]);
+        Assert.Equal(new WpfPoint[] { new(100, 0), new(110, 140) }, curve.Segments[2]);
+        Assert.Equal(36, curve.Average);
+        Assert.Equal(100, curve.Maximum);
+        Assert.Equal(100, chart.ScaleMaximum);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(0.7, 1)]
+    [InlineData(1.3, 2)]
+    [InlineData(3_200, 5_000)]
+    [InlineData(120e9, 200e9)]
+    public void L_echelle_verticale_s_arrondit_a_une_valeur_lisible(double peak, double expected) =>
+        Assert.Equal(expected, HistoryViewModel.NiceCeiling(peak), 6);
 }

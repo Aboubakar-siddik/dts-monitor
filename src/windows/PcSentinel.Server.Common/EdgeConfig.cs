@@ -33,7 +33,21 @@ public sealed record EdgeAdminEndpoint(int Port);
 /// <param name="Database">Base de données.</param>
 /// <param name="AgentEndpoint">Point d'accès des agents.</param>
 /// <param name="AdminEndpoint">Point d'accès d'administration.</param>
-public sealed record EdgeConfig(EdgeDatabaseConfig Database, EdgeAgentEndpoint AgentEndpoint, EdgeAdminEndpoint AdminEndpoint);
+/// <param name="RetentionDays">
+/// Conservation des mesures brutes en jours (7 à 30, ADR 0013) ; absent : valeur par défaut du serveur (30 jours).
+/// </param>
+public sealed record EdgeConfig(
+    EdgeDatabaseConfig Database,
+    EdgeAgentEndpoint AgentEndpoint,
+    EdgeAdminEndpoint AdminEndpoint,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? RetentionDays = null)
+{
+    /// <summary>Conservation minimale des mesures brutes (jours).</summary>
+    public const int MinRetentionDays = 7;
+
+    /// <summary>Conservation maximale et par défaut des mesures brutes (jours).</summary>
+    public const int MaxRetentionDays = 30;
+}
 
 /// <summary>Lecture et écriture atomique de la configuration.</summary>
 public static class EdgeConfigStore
@@ -53,9 +67,14 @@ public static class EdgeConfigStore
         try
         {
             var config = JsonSerializer.Deserialize(File.ReadAllBytes(paths.ConfigFile), EdgeConfigJsonContext.Default.EdgeConfig);
-            return config is { Database.Owner: not null, Database.App: not null, AgentEndpoint: not null, AdminEndpoint: not null }
+            if (config is not { Database.Owner: not null, Database.App: not null, AgentEndpoint: not null, AdminEndpoint: not null })
+            {
+                throw new InvalidDataException("Configuration incomplète.");
+            }
+
+            return config.RetentionDays is null or (>= EdgeConfig.MinRetentionDays and <= EdgeConfig.MaxRetentionDays)
                 ? config
-                : throw new InvalidDataException("Configuration incomplète.");
+                : throw new InvalidDataException("Conservation des mesures invalide (7 à 30 jours).");
         }
         catch (JsonException exception)
         {

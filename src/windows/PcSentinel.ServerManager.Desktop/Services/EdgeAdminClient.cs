@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -22,6 +23,9 @@ internal interface IEdgeAdminClient
     Task<InstallationDetail> GetInstallationAsync(string installationId, CancellationToken cancellationToken);
 
     Task<RevocationReceipt> RevokeAsync(string installationId, string reason, CancellationToken cancellationToken);
+
+    /// <summary>Points d'un indicateur d'un bien sur une période, toutes pages lues (niveau choisi par le serveur).</summary>
+    Task<IReadOnlyList<SeriesPoint>> GetSeriesAsync(string assetId, string metric, DateTimeOffset start, DateTimeOffset end, CancellationToken cancellationToken);
 }
 
 /// <summary>Erreur de l'API d'administration : serveur arrêté, jeton absent, refus.</summary>
@@ -67,6 +71,34 @@ internal sealed class EdgeAdminClient(EdgePaths paths, HttpMessageHandler? handl
             JsonContent.Create(new Dictionary<string, string> { ["reason"] = reason }, AdminJsonContext.Default.DictionaryStringString),
             AdminJsonContext.Default.RevocationReceipt,
             cancellationToken);
+
+    /// <summary>Garde-fou : 100 pages de 200 points au plus par lecture.</summary>
+    internal const int MaxSeriesPages = 100;
+
+    public async Task<IReadOnlyList<SeriesPoint>> GetSeriesAsync(string assetId, string metric, DateTimeOffset start, DateTimeOffset end, CancellationToken cancellationToken)
+    {
+        var points = new List<SeriesPoint>();
+        var basePath = string.Create(
+            CultureInfo.InvariantCulture,
+            $"assets/{Uri.EscapeDataString(assetId)}/series?metric={Uri.EscapeDataString(metric)}&start={Instant(start)}&end={Instant(end)}&limit=200");
+        string? cursor = null;
+        for (var page = 0; page < MaxSeriesPages; page++)
+        {
+            var path = cursor is null ? basePath : $"{basePath}&cursor={Uri.EscapeDataString(cursor)}";
+            var result = await SendAsync(HttpMethod.Get, path, null, AdminJsonContext.Default.SeriesPointPage, cancellationToken).ConfigureAwait(false);
+            points.AddRange(result.Items);
+            cursor = result.NextCursor;
+            if (cursor is null)
+            {
+                return points;
+            }
+        }
+
+        throw new EdgeAdminException("Trop de points pour cette période : choisissez une période plus courte.");
+    }
+
+    private static string Instant(DateTimeOffset at) =>
+        at.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
 
     private async Task<T> SendAsync<T>(HttpMethod method, string path, HttpContent? content, JsonTypeInfo<T> type, CancellationToken cancellationToken)
     {

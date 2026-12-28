@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { createServer as createHttpServer, type Server as HttpServer } from 'node:http';
 import { createServer as createHttpsServer, type Server as HttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
-import type { INestApplication, LoggerService } from '@nestjs/common';
+import { type INestApplication, Logger, type LoggerService } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import express from 'express';
@@ -15,6 +15,8 @@ import { ContractValidator } from './contract/contract-validator';
 import { Database } from './database/database';
 import { type MigrationReport, defaultMigrationsDirectory, migrate } from './database/migrator';
 import { EdgeModule } from './edge.module';
+import { runAggregation } from './history/aggregation';
+import { maintainPartitions } from './history/partitions';
 import { configureExpress } from './http/express-pipeline';
 import { currentServerNames, type ServerNames } from './pki/network-names';
 import { PkiService } from './pki/pki.service';
@@ -28,6 +30,10 @@ export interface EdgeStartOptions {
   readonly logger?: LoggerService | false;
   /** Intervalle de vérification des adresses réseau (certificat serveur). */
   readonly addressCheckIntervalMs?: number;
+  /** Intervalle de maintenance des partitions de l'historique (défaut : 1 h). */
+  readonly partitionIntervalMs?: number;
+  /** Intervalle du calcul des agrégats (défaut : 5 min ; 0 = désactivé, pour les tests qui l'appellent eux-mêmes). */
+  readonly aggregationIntervalMs?: number;
 }
 
 /** Serveur local démarré. */
@@ -55,11 +61,18 @@ export async function startEdgeServer(
     config.database,
     options.migrationsDirectory ?? defaultMigrationsDirectory(),
   );
+  // Partitions du jour avant toute réception : un lot ne doit jamais trouver la table sans partition.
+  await maintainPartitions(config.database, clock.now(), config.history.retentionDays);
   const database = new Database(config.database);
   let agentServer: HttpsServer | undefined;
   let adminServer: HttpServer | undefined;
   let app: INestApplication | undefined;
-  let timer: NodeJS.Timeout | undefined;
+  const timers: NodeJS.Timeout[] = [];
+  const stopTimers = () => {
+    for (const timer of timers) {
+      clearInterval(timer);
+    }
+  };
   try {
     const context = await ensureEdgeContext(database, clock.now());
     const pki = await PkiService.open(config.dataDirectory, () => clock.now(), names);
@@ -111,7 +124,7 @@ export async function startEdgeServer(
 
     // Nouvelle adresse réseau ou échéance proche : certificat réémis et rechargé sans redémarrage.
     const secureServer = agentServer;
-    timer = setInterval(
+    const addressTimer = setInterval(
       () => {
         void pki
           .ensureServerCertificate(names())
@@ -129,7 +142,21 @@ export async function startEdgeServer(
       },
       options.addressCheckIntervalMs ?? 5 * 60_000,
     );
-    timer.unref();
+    timers.push(addressTimer);
+    timers.push(
+      repeat(
+        'partitions',
+        () => maintainPartitions(config.database, clock.now(), config.history.retentionDays),
+        options.partitionIntervalMs ?? 60 * 60_000,
+      ),
+    );
+    const aggregationInterval = options.aggregationIntervalMs ?? 5 * 60_000;
+    if (aggregationInterval > 0) {
+      timers.push(repeat('agrégation', () => runAggregation(runtime), aggregationInterval));
+    }
+    for (const timer of timers) {
+      timer.unref();
+    }
 
     const started = app;
     const agentListener = agentServer;
@@ -139,14 +166,14 @@ export async function startEdgeServer(
       migrations,
       app: started,
       close: async () => {
-        clearInterval(timer);
+        stopTimers();
         await Promise.all([closeServer(agentListener), closeServer(adminListener)]);
         await started.close();
         await database.close();
       },
     };
   } catch (error) {
-    clearInterval(timer);
+    stopTimers();
     await Promise.all([
       agentServer ? closeServer(agentServer) : undefined,
       adminServer ? closeServer(adminServer) : undefined,
@@ -155,6 +182,25 @@ export async function startEdgeServer(
     await database.close().catch(() => undefined);
     throw error;
   }
+}
+
+/** Traitement périodique sans chevauchement : un passage encore en cours fait sauter le suivant. */
+function repeat(name: string, task: () => Promise<unknown>, intervalMs: number): NodeJS.Timeout {
+  const logger = new Logger('Historique');
+  let running = false;
+  return setInterval(() => {
+    if (running) {
+      return;
+    }
+    running = true;
+    task()
+      .catch((error: unknown) => {
+        logger.error(`Échec du traitement « ${name} » : ${String(error)}`);
+      })
+      .finally(() => {
+        running = false;
+      });
+  }, intervalMs);
 }
 
 function listen(server: HttpServer | HttpsServer, port: number, host: string): Promise<number> {

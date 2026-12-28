@@ -27,7 +27,12 @@ export interface EdgeConfig {
   readonly agentEndpoint: { readonly host: string; readonly port: number };
   /** Point d'accès d'administration, limité à la boucle locale. */
   readonly adminEndpoint: { readonly port: number };
+  /** Historique des mesures (ADR 0013). */
+  readonly history: { readonly retentionDays: number };
 }
+
+/** Conservation des mesures brutes : 7 à 30 jours, 30 par défaut (H5). */
+export const RETENTION_DAYS = { min: 7, max: 30, default: 30 } as const;
 
 /** Nom du fichier de configuration écrit par le gestionnaire graphique dans le dossier de données. */
 export const CONFIG_FILE_NAME = 'edge-config.json';
@@ -59,6 +64,7 @@ interface ConfigFile {
   };
   agentEndpoint?: { host?: string; port?: number };
   adminEndpoint?: { port?: number };
+  retentionDays?: number;
 }
 
 /**
@@ -115,7 +121,27 @@ export function loadEdgeConfig(env: NodeJS.ProcessEnv = process.env): EdgeConfig
         'port d’administration',
       ),
     },
+    history: {
+      retentionDays: retention(
+        env.PC_SENTINEL_EDGE_RETENTION_DAYS ?? file.retentionDays ?? RETENTION_DAYS.default,
+      ),
+    },
   };
+}
+
+function retention(value: unknown): number {
+  const parsed = typeof value === 'string' ? Number(value) : value;
+  if (
+    typeof parsed !== 'number' ||
+    !Number.isInteger(parsed) ||
+    parsed < RETENTION_DAYS.min ||
+    parsed > RETENTION_DAYS.max
+  ) {
+    throw new EdgeConfigError(
+      `Configuration invalide : conservation des mesures (${RETENTION_DAYS.min} à ${RETENTION_DAYS.max} jours).`,
+    );
+  }
+  return parsed;
 }
 
 function readConfigFile(path: string): ConfigFile {

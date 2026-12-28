@@ -14,3 +14,4 @@
 | 0010 | [R1–R2 · Configuration par interfaces graphiques et test sur réseau local](0010-feuille-de-route-test-lan.md) | Acceptée |
 | 0011 | [E5 / S1–S3 · Serveur local minimal](0011-serveur-local-minimal.md) | Acceptée |
 | 0012 | [G1–G9 · Gestionnaire graphique et installateur du serveur](0012-gestionnaire-installateur-serveur.md) | Acceptée |
+| 0013 | [H1–H5 / S4 · Historique des mesures du serveur local](0013-historique-des-mesures.md) | Acceptée |

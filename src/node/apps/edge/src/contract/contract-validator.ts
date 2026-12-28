@@ -21,6 +21,7 @@ export type ContractSchemaName =
   | 'RenewedCertificate'
   | 'LocalBatch'
   | 'BatchResult'
+  | 'SeriesPointPage'
   | 'Problem';
 
 const SCHEMA_NAMES: readonly ContractSchemaName[] = [
@@ -38,6 +39,7 @@ const SCHEMA_NAMES: readonly ContractSchemaName[] = [
   'RenewedCertificate',
   'LocalBatch',
   'BatchResult',
+  'SeriesPointPage',
   'Problem',
 ];
 

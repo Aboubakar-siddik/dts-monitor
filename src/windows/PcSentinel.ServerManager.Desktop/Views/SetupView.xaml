@@ -59,6 +59,22 @@
                 </StackPanel>
             </Border>
 
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="3. Conservation des mesures" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap"
+                               Text="Durée de conservation de chaque mesure reçue. Les moyennes horaires et journalières, qui alimentent les courbes au-delà de 24 heures, sont gardées 12 mois." />
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <ComboBox ItemsSource="{Binding RetentionChoices}" SelectedItem="{Binding RetentionDays}" ItemStringFormat="{}{0} jours"
+                                  Width="120" Padding="8,5" VerticalAlignment="Center" />
+                        <Button Content="Appliquer sans relancer l'assistant" Style="{StaticResource SecondaryButton}" Margin="12,0,0,0"
+                                Command="{Binding ApplyRetentionCommand}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding RetentionMessage}" Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Visibility="{Binding RetentionMessage, Converter={StaticResource EmptyToCollapsed}}" />
+                </StackPanel>
+            </Border>
+
             <Button Content="Configurer et démarrer le serveur" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
                     Command="{Binding ConfigureCommand}" Margin="0,0,0,16" />
 

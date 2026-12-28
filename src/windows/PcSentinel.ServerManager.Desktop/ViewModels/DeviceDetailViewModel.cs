@@ -21,6 +21,7 @@ internal sealed partial class DeviceDetailViewModel : ObservableObject
         Title = $"{item.AssetNumber} — {item.AssetName}";
         (StateLabel, Severity) = Formats.Device(item.State);
         IsActive = item.Status == "active";
+        History = new HistoryViewModel(admin, item.AssetId, time);
         Identity =
         [
             new("Numéro de série", item.SerialNumber ?? "non transmis"),
@@ -69,6 +70,9 @@ internal sealed partial class DeviceDetailViewModel : ObservableObject
     public string SoftwareSummary { get; }
 
     public IReadOnlyList<DetailLine> Measurements { get; }
+
+    /// <summary>Courbes historiques du poste.</summary>
+    public HistoryViewModel History { get; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfirmRevokeCommand))]

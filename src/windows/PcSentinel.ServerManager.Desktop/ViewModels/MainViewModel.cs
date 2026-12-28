@@ -78,7 +78,7 @@ internal sealed partial class MainViewModel : ObservableObject
             Log.Refresh();
         }
 
-        Footer = $"Actualisé à {_time.GetLocalNow():HH:mm:ss} · gestionnaire 0.5.0";
+        Footer = $"Actualisé à {_time.GetLocalNow():HH:mm:ss} · gestionnaire 0.5.1";
     }
 
     [RelayCommand]

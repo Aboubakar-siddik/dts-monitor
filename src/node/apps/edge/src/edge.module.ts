@@ -7,6 +7,7 @@ import { AgentService } from './agent/agent.service';
 import { BatchIngestionService } from './agent/batch-ingestion.service';
 import { EnrollmentController } from './enrollment/enrollment.controller';
 import { EnrollmentService } from './enrollment/enrollment.service';
+import { SeriesService } from './history/series.service';
 import { AdminGuard, AgentEndpointGuard, AgentIdentityGuard } from './http/guards';
 import { ProblemFilter } from './http/problem.filter';
 import { EDGE_RUNTIME, type EdgeRuntime } from './runtime';
@@ -28,6 +29,7 @@ export class EdgeModule {
         AgentService,
         BatchIngestionService,
         AdminService,
+        SeriesService,
         AgentEndpointGuard,
         AgentIdentityGuard,
         AdminGuard,

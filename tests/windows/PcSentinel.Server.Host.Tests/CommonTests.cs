@@ -52,6 +52,25 @@ public sealed class CommonTests : IDisposable
         Assert.False(database.GetProperty("owner").TryGetProperty("password", out _));
         Assert.Equal(8443, json.RootElement.GetProperty("agentEndpoint").GetProperty("port").GetInt32());
         Assert.Equal(8444, json.RootElement.GetProperty("adminEndpoint").GetProperty("port").GetInt32());
+        Assert.False(json.RootElement.TryGetProperty("retentionDays", out _));
+    }
+
+    [Fact]
+    public void La_conservation_des_mesures_s_ecrit_au_niveau_racine_et_ses_bornes_sont_verifiees()
+    {
+        var paths = new EdgePaths(_directory);
+        EdgeConfigStore.Save(paths, Sample() with { RetentionDays = 14 });
+
+        using (var json = JsonDocument.Parse(File.ReadAllText(paths.ConfigFile)))
+        {
+            Assert.Equal(14, json.RootElement.GetProperty("retentionDays").GetInt32());
+        }
+
+        Assert.Equal(14, EdgeConfigStore.Load(paths)!.RetentionDays);
+        EdgeConfigStore.Save(paths, Sample() with { RetentionDays = 6 });
+        Assert.Throws<InvalidDataException>(() => EdgeConfigStore.Load(paths));
+        EdgeConfigStore.Save(paths, Sample() with { RetentionDays = 31 });
+        Assert.Throws<InvalidDataException>(() => EdgeConfigStore.Load(paths));
     }
 
     [Fact]

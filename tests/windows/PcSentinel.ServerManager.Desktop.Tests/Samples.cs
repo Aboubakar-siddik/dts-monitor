@@ -26,6 +26,41 @@ internal static class Samples
         id, "a-" + id, number, name, "PF21NDED", "Postes", state == "revoked" ? "revoked" : "active", state, "0.4.11",
         Now.AddDays(-1), state == "online" ? Now.AddSeconds(-20) : Now.AddHours(-3), Now.AddDays(119), Now.AddHours(-1), Now.AddMinutes(-1));
 
+    /// <summary>
+    /// Série d'exemple : une mesure par minute (≤ 24 h) ou une moyenne par heure (au-delà), deux composants pour l'espace
+    /// libre, et une interruption de 20 minutes ou de 3 heures au milieu de la période.
+    /// </summary>
+    public static IReadOnlyList<SeriesPoint> Series(string metric, DateTimeOffset start, DateTimeOffset end)
+    {
+        var seconds = end - start <= TimeSpan.FromHours(24) ? 60 : 3600;
+        var unit = metric switch
+        {
+            "cpu.usage" => "percent",
+            "network.rx" or "network.tx" => "bytesPerSecond",
+            _ => "bytes",
+        };
+        string[] components = metric == "volume.free" ? ["C:", "D:"] : ["system"];
+        var gapStart = start + ((end - start) / 2);
+        var gapEnd = gapStart + TimeSpan.FromSeconds(seconds * 20);
+        var points = new List<SeriesPoint>();
+        foreach (var (component, offset) in components.Select((name, index) => (name, index)))
+        {
+            for (var at = start.AddSeconds(seconds); at < end; at = at.AddSeconds(seconds))
+            {
+                if (at >= gapStart && at < gapEnd)
+                {
+                    continue;
+                }
+
+                var phase = (at - start).TotalSeconds / (end - start).TotalSeconds * Math.PI * 4;
+                var value = unit == "percent" ? 30 + (20 * Math.Sin(phase)) : (100e9 * (offset + 1)) + (5e9 * Math.Sin(phase));
+                points.Add(new SeriesPoint(at, seconds, seconds == 60 ? 1 : 58, seconds == 60 ? 1 : 60, value, unit, component));
+            }
+        }
+
+        return points;
+    }
+
     public static InstallationDetail Detail(InstallationSummary summary) => new(
         summary,
         new InventoryInfo(

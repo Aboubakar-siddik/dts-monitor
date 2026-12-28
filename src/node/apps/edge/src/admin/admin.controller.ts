@@ -7,10 +7,12 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { Problems } from '../common/problem';
+import { SeriesService } from '../history/series.service';
 import { AdminGuard } from '../http/guards';
 import type { EdgeRequest } from '../runtime';
 import { AdminService, requireUuid } from './admin.service';
@@ -19,7 +21,17 @@ import { AdminService, requireUuid } from './admin.service';
 @Controller('admin/v1')
 @UseGuards(AdminGuard)
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly series: SeriesService,
+  ) {}
+
+  /** Séries d'un bien au format readSeries du contrat (provisoire, H3) : brut, horaire ou journalier selon la durée. */
+  @Get('assets/:assetId/series')
+  @Header('Cache-Control', 'no-store')
+  assetSeries(@Param('assetId') assetId: string, @Query() query: Record<string, unknown>) {
+    return this.series.read(SeriesService.parse(requireUuid(assetId), query));
+  }
 
   @Get('status')
   @Header('Cache-Control', 'no-store')

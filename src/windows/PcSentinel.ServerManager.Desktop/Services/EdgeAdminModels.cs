@@ -75,6 +75,12 @@ internal sealed record MeasurementItem(string Metric, string Component, string U
 /// <summary>Fiche d'un poste.</summary>
 internal sealed record InstallationDetail(InstallationSummary Installation, InventoryInfo? Inventory, IReadOnlyList<MeasurementItem> LatestMeasurements);
 
+/// <summary>Point d'une série (SeriesPoint du contrat) : sans moyenne quand aucune mesure valide n'a été reçue.</summary>
+internal sealed record SeriesPoint(DateTimeOffset Start, int Seconds, int ValidCount, int ExpectedCount, double? Average, string Unit, string Component);
+
+/// <summary>Page de points (SeriesPointPage du contrat).</summary>
+internal sealed record SeriesPointPage(IReadOnlyList<SeriesPoint> Items, string? NextCursor);
+
 internal sealed record RevocationReceipt(string Id, string Status, DateTimeOffset RecordedAt);
 
 internal sealed record ProblemBody(string? Code, string? Title, string? Detail);
@@ -85,6 +91,7 @@ internal sealed record ProblemBody(string? Code, string? Title, string? Detail);
 [JsonSerializable(typeof(EnrollmentInvitation))]
 [JsonSerializable(typeof(IReadOnlyList<InstallationSummary>))]
 [JsonSerializable(typeof(InstallationDetail))]
+[JsonSerializable(typeof(SeriesPointPage))]
 [JsonSerializable(typeof(RevocationReceipt))]
 [JsonSerializable(typeof(ProblemBody))]
 [JsonSerializable(typeof(Dictionary<string, string>))]

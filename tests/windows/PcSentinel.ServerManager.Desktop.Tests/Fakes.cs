@@ -37,6 +37,12 @@ internal sealed class FakeAdmin : IEdgeAdminClient
 
     public int StatusCalls { get; private set; }
 
+    public List<(string AssetId, string Metric, DateTimeOffset Start, DateTimeOffset End)> SeriesRequests { get; } = [];
+
+    public Exception? SeriesFailure { get; set; }
+
+    public Func<string, DateTimeOffset, DateTimeOffset, IReadOnlyList<SeriesPoint>> Series { get; set; } = Samples.Series;
+
     public Task<EdgeStatus> GetStatusAsync(CancellationToken cancellationToken)
     {
         StatusCalls++;
@@ -51,6 +57,12 @@ internal sealed class FakeAdmin : IEdgeAdminClient
 
     public Task<InstallationDetail> GetInstallationAsync(string installationId, CancellationToken cancellationToken) =>
         Task.FromResult(Samples.Detail(Installations.Single(item => item.InstallationId == installationId)));
+
+    public Task<IReadOnlyList<SeriesPoint>> GetSeriesAsync(string assetId, string metric, DateTimeOffset start, DateTimeOffset end, CancellationToken cancellationToken)
+    {
+        SeriesRequests.Add((assetId, metric, start, end));
+        return SeriesFailure is not null ? Task.FromException<IReadOnlyList<SeriesPoint>>(SeriesFailure) : Task.FromResult(Series(metric, start, end));
+    }
 
     public Task<RevocationReceipt> RevokeAsync(string installationId, string reason, CancellationToken cancellationToken)
     {

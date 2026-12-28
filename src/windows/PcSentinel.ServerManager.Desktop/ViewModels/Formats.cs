@@ -115,13 +115,16 @@ internal static class Formats
             };
         }
 
-        return item.Unit switch
-        {
-            "percent" => value.ToString("0.0 '%'", French),
-            "bytes" => Bytes(value),
-            "bytesPerSecond" => Bytes(value) + "/s",
-            "celsius" => value.ToString("0 '°C'", French),
-            _ => value.ToString(French),
-        };
+        return Value(value, item.Unit);
     }
+
+    /// <summary>Valeur dans son unité (pourcentage, octets, débit, degrés).</summary>
+    public static string Value(double value, string unit) => unit switch
+    {
+        "percent" => value.ToString("0.0 '%'", French),
+        "bytes" => Bytes(value),
+        "bytesPerSecond" => Bytes(value) + "/s",
+        "celsius" => value.ToString("0 '°C'", French),
+        _ => value.ToString("0.##", French),
+    };
 }

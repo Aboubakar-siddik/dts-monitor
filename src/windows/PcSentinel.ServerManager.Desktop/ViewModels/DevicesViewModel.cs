@@ -77,6 +77,7 @@ internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvi
             var view = new DeviceDetailViewModel(detail, admin, time);
             view.Revoked += async (_, _) => await RefreshAsync();
             Detail = view;
+            await view.History.LoadAsync();
         }
         catch (EdgeAdminException failure)
         {

@@ -1,0 +1,32 @@
+# PC Sentinel · 5.3 — Note de tâche : historique des mesures
+
+**Date :** 28/12/2026 · **Conception :** `PC-Sentinel-5.3-Plan-phase-5-et-conception-historique.md` · **ADR :** 0013 · **Version :** serveur 0.5.1
+
+## Réalisé
+
+| Domaine | Contenu |
+|---|---|
+| Base | Migration `0002_historique_mesures` : `observation` convertie en table partitionnée par jour UTC (mesures existantes conservées), `agregat` partitionnée par mois, `etat_traitement` (repère du calcul) ; dictionnaire 2.12 révisé (93 tables) |
+| Partitions | `history/partitions.ts` : création au démarrage puis toutes les heures, de la limite de conservation à J+2 ; suppression des jours sortis de la conservation et des mois d'agrégats au-delà de 12 mois ; rôle propriétaire, verrou consultatif |
+| Réception | Mesures plus anciennes que la conservation ou datées de plus d'un jour dans le futur ignorées ; rang d'origine conservé |
+| Agrégats | `history/aggregation.ts` : toutes les 5 minutes, heures UTC et jours du fuseau du site touchés par les nouvelles réceptions ; minimum, maximum, somme, valides, attendus (cadence de la politique, 300 s pour l'espace libre) ; révision incrémentée à chaque recalcul (lot tardif) |
+| Lecture | `GET /admin/v1/assets/{assetId}/series` (provisoire, administration locale) : brut ≤ 24 h, horaire ≤ 8 jours, journalier au-delà ; pages de 200 points ; point sans mesure valide = pas de moyenne |
+| Configuration | Conservation 7 à 30 jours (défaut 30) : `retentionDays` dans `edge-config.json` ou `PC_SENTINEL_EDGE_RETENTION_DAYS` |
+| Gestionnaire | Configuration : section « Conservation des mesures » (7, 14, 30 jours) appliquée sans relancer l'assistant ; fiche poste : carte « Historique » (processeur, mémoire utilisée, espace libre, réseau reçu/envoyé ; 1 h, 24 h, 7 j, 30 j ; une courbe par composant, interrompue sur les lacunes) |
+| Livrable | `PcSentinel-Server-0.5.1-x64.msi` (paquet Node vérifié, audit des dépendances : 0 vulnérabilité) |
+
+## Tests automatisés
+
+- Vitest : 58 tests (dont 8 nouveaux pour l'historique : migration 0002 sur une base 0001 contenant des mesures, partitions créées et supprimées, conservation réduite à 7 jours, filtrage à la réception, agrégats et lacunes, lot tardif, séries brutes/horaires/journalières, pagination, conformité `SeriesPointPage`, refus).
+- .NET : 485 tests, 483 réussis, 2 ignorés (bout en bout sans serveur désigné) ; nouveaux : conservation dans la configuration, client des séries (pagination, dates UTC), modèle de vue « Historique » (coupures, échelle, erreurs), rendu réel de la fiche poste.
+- Lint, format, vérification des types : conformes.
+
+## Défauts trouvés et corrigés pendant les tests
+
+- Paramètres SQL sans type dans le calcul des attendus (`numeric / text`) : conversion explicite ajoutée.
+
+## Limites et points ouverts
+
+- La courbe sur 30 jours affiche des moyennes journalières (30 points) ; « Personnalisé » n'est pas encore proposé (tableau de bord Web, phase 6).
+- Le maximum affiché au-delà de 24 h est la plus haute moyenne horaire ou journalière, pas le pic instantané (non exposé par le contrat).
+- Essai réel de la mise à jour 0.5.0 → 0.5.1 sur la base installée (migration 0002 sur des données réelles) : à faire.

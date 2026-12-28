@@ -4,7 +4,10 @@ import { canonicalDigest } from '../common/canonical-json';
 import { toContractDate } from '../common/clock';
 import { Problems } from '../common/problem';
 import { SqlState, hasSqlState, isIntegrityViolation, type Queryable } from '../database/database';
+import { utcDay } from '../history/partitions';
 import { type AgentIdentity, EDGE_RUNTIME, type EdgeRuntime } from '../runtime';
+
+const DAY_MS = 86_400_000;
 
 /** Résultat d'un lot (DeliveryResult du contrat). */
 export interface DeliveryResult {
@@ -197,9 +200,21 @@ export class BatchIngestionService {
     client: Queryable,
     agent: AgentIdentity,
     lotId: string,
-    observations: Observation[],
+    received: Observation[],
     receivedAt: Date,
   ): Promise<void> {
+    // Fenêtre conservée (ADR 0013) : plus ancien que la conservation ou daté de plus d'un jour dans le futur → ignoré ;
+    // le rang d'origine dans le lot est conservé.
+    const oldest =
+      utcDay(receivedAt).getTime() - this.runtime.config.history.retentionDays * DAY_MS;
+    const newest = receivedAt.getTime() + DAY_MS;
+    const kept = received
+      .map((observation, rank) => ({ observation, rank, at: Date.parse(observation.measuredAt) }))
+      .filter((item) => item.at >= oldest && item.at <= newest);
+    if (kept.length === 0) {
+      return;
+    }
+    const observations = kept.map((item) => item.observation);
     const series = new Map<string, { metric: string; component: string; unit: string }>();
     for (const observation of observations) {
       series.set(seriesKey(observation.metric, observation.component), {
@@ -252,7 +267,7 @@ export class BatchIngestionService {
           ids.get(seriesKey(observation.metric, observation.component)),
         ),
         observations.map((observation) => observation.measuredAt),
-        observations.map((_, index) => index),
+        kept.map((item) => item.rank),
         observations.map((observation) =>
           observation.quality === 'valid' ? (observation.value ?? null) : null,
         ),

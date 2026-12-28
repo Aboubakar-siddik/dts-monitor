@@ -63,8 +63,19 @@ internal sealed partial class SetupViewModel : ObservableObject
     [ObservableProperty]
     public partial string CurrentConfiguration { get; set; } = string.Empty;
 
+    /// <summary>Durées de conservation proposées (jours).</summary>
+    public IReadOnlyList<int> RetentionChoices { get; } = [EdgeConfig.MinRetentionDays, 14, EdgeConfig.MaxRetentionDays];
+
+    /// <summary>Conservation des mesures brutes choisie (jours) ; les moyennes horaires et journalières restent 12 mois.</summary>
+    [ObservableProperty]
+    public partial int RetentionDays { get; set; } = EdgeConfig.MaxRetentionDays;
+
+    [ObservableProperty]
+    public partial string RetentionMessage { get; set; } = string.Empty;
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConfigureCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyRetentionCommand))]
     public partial bool IsBusy { get; set; }
 
     /// <summary>Délai maximal d'attente de la réponse du serveur après démarrage.</summary>
@@ -119,7 +130,8 @@ internal sealed partial class SetupViewModel : ObservableObject
                     new EdgeDatabaseRole("pcs_edge_owner", MachineSecretProtector.Protect(ownerPassword)),
                     new EdgeDatabaseRole("pcs_edge_app", MachineSecretProtector.Protect(appPassword))),
                 new EdgeAgentEndpoint("0.0.0.0", agentPort),
-                new EdgeAdminEndpoint(adminPort)));
+                new EdgeAdminEndpoint(adminPort),
+                RetentionDays));
             Add("Configuration enregistrée ; mots de passe chiffrés pour cette machine.", Severity.Good);
 
             try
@@ -156,6 +168,67 @@ internal sealed partial class SetupViewModel : ObservableObject
         finally
         {
             AdminPassword = string.Empty;
+            IsBusy = false;
+        }
+    }
+
+    private bool CanApplyRetention() => !IsBusy && IsConfigured;
+
+    /// <summary>
+    /// Enregistre la conservation dans la configuration existante, sans repasser par l'assistant, puis redémarre le
+    /// service s'il est en marche : les partitions sorties de la conservation sont supprimées dès le redémarrage.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanApplyRetention))]
+    private async Task ApplyRetentionAsync()
+    {
+        IsBusy = true;
+        try
+        {
+            EdgeConfig? config;
+            try
+            {
+                config = EdgeConfigStore.Load(_paths);
+            }
+            catch (InvalidDataException failure)
+            {
+                RetentionMessage = $"Configuration illisible ({failure.Message}) : relancez l'assistant.";
+                return;
+            }
+
+            if (config is null)
+            {
+                RetentionMessage = "Configurez d'abord le serveur.";
+                return;
+            }
+
+            if ((config.RetentionDays ?? EdgeConfig.MaxRetentionDays) == RetentionDays)
+            {
+                RetentionMessage = $"La conservation est déjà de {RetentionDays} jours.";
+                return;
+            }
+
+            EdgeConfigStore.Save(_paths, config with { RetentionDays = RetentionDays });
+            if (_service.GetState() is not (ServiceState.Running or ServiceState.Starting))
+            {
+                RetentionMessage = $"Conservation réglée sur {RetentionDays} jours ; elle s'appliquera au prochain démarrage du serveur.";
+                return;
+            }
+
+            try
+            {
+                await _service.StopAsync(CancellationToken.None);
+                await _service.StartAsync(CancellationToken.None);
+            }
+            catch (ServiceControlException failure)
+            {
+                RetentionMessage = failure.Message;
+                return;
+            }
+
+            RetentionMessage = $"Conservation réglée sur {RetentionDays} jours ; service redémarré, les mesures plus anciennes sont supprimées.";
+        }
+        finally
+        {
             IsBusy = false;
         }
     }
@@ -230,6 +303,7 @@ internal sealed partial class SetupViewModel : ObservableObject
                 DatabaseName = config.Database.Name;
                 AgentPort = config.AgentEndpoint.Port.ToString(CultureInfo.InvariantCulture);
                 AdminPort = config.AdminEndpoint.Port.ToString(CultureInfo.InvariantCulture);
+                RetentionDays = config.RetentionDays ?? EdgeConfig.MaxRetentionDays;
             }
         }
         catch (InvalidDataException failure)
@@ -238,6 +312,7 @@ internal sealed partial class SetupViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(IsConfigured));
+        ApplyRetentionCommand.NotifyCanExecuteChanged();
     }
 
     private void Add(string text, Severity severity) => Steps.Add(new SetupStep(text, severity));

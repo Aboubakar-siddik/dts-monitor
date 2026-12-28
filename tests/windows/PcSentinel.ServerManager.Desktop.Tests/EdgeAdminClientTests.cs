@@ -72,6 +72,43 @@ public sealed class EdgeAdminClientTests : IDisposable
         Assert.Contains("ne répond pas", (await Assert.ThrowsAsync<EdgeAdminException>(() => stopped.GetStatusAsync(_cancellation))).Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Les_series_sont_lues_page_apres_page_avec_le_curseur_et_des_dates_UTC()
+    {
+        var handler = new SequenceHandler(
+            """{"items":[{"start":"2026-12-22T08:00:00Z","seconds":3600,"validCount":58,"expectedCount":60,"average":12.5,"unit":"percent","component":"system"}],"nextCursor":"abc+/="}""",
+            """{"items":[{"start":"2026-12-22T09:00:00Z","seconds":3600,"validCount":0,"expectedCount":30,"unit":"percent","component":"system"}]}""");
+        using var client = new EdgeAdminClient(Configure(), handler);
+
+        var points = await client.GetSeriesAsync(
+            "a-1",
+            "cpu.usage",
+            new DateTimeOffset(2026, 12, 15, 10, 30, 0, TimeSpan.FromHours(1)),
+            new DateTimeOffset(2026, 12, 22, 9, 30, 0, TimeSpan.Zero),
+            _cancellation);
+
+        Assert.Equal(2, points.Count);
+        Assert.Equal(12.5, points[0].Average);
+        Assert.Null(points[1].Average);
+        Assert.Equal((0, 30), (points[1].ValidCount, points[1].ExpectedCount));
+        Assert.Equal(
+            "http://127.0.0.1:18444/admin/v1/assets/a-1/series?metric=cpu.usage&start=2026-12-15T09:30:00Z&end=2026-12-22T09:30:00Z&limit=200",
+            handler.Requests[0]);
+        Assert.EndsWith("&limit=200&cursor=abc%2B%2F%3D", handler.Requests[1], StringComparison.Ordinal);
+    }
+
+    private sealed class SequenceHandler(params string[] bodies) : HttpMessageHandler
+    {
+        public List<string> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add(request.RequestUri!.AbsoluteUri);
+            var body = bodies[Math.Min(Requests.Count - 1, bodies.Length - 1)];
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
+        }
+    }
+
     private sealed class StubHandler(HttpStatusCode status, string body, string mediaType = "application/json") : HttpMessageHandler
     {
         public HttpRequestMessage? LastRequest { get; private set; }

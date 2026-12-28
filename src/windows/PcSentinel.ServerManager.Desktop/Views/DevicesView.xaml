@@ -77,6 +77,65 @@
                         <ContentPresenter Content="{Binding Identity}" ContentTemplate="{StaticResource Lines}" />
                     </StackPanel>
                 </Border>
+                <Border Style="{StaticResource Card}" DataContext="{Binding History}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <ComboBox ItemsSource="{Binding Metrics}" SelectedItem="{Binding SelectedMetric}" DisplayMemberPath="Label"
+                                          Width="170" Padding="8,4" Margin="0,0,8,0" />
+                                <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" DisplayMemberPath="Label"
+                                          Width="110" Padding="8,4" />
+                            </StackPanel>
+                            <TextBlock Text="Historique" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding Message}" Style="{StaticResource Secondary}" TextWrapping="Wrap"
+                                   Visibility="{Binding Message, Converter={StaticResource EmptyToCollapsed}}" />
+                        <StackPanel Visibility="{Binding HasData, Converter={StaticResource EmptyToCollapsed}}">
+                            <Grid Height="140" Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding MaximumLabel}" Style="{StaticResource Secondary}" FontSize="11" VerticalAlignment="Top" />
+                                <TextBlock Text="0" Style="{StaticResource Secondary}" FontSize="11" VerticalAlignment="Bottom" />
+                                <Border Grid.Column="1" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,0,1">
+                                    <Viewbox Stretch="Fill">
+                                        <Canvas Width="600" Height="140">
+                                            <Line X1="0" Y1="70" X2="600" Y2="70" Stroke="#E1E6EC" StrokeThickness="1" />
+                                            <ItemsControl ItemsSource="{Binding Segments}" Width="600" Height="140">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <Grid />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Polyline Points="{Binding Points}" Stroke="{Binding Stroke}" StrokeThickness="2" StrokeLineJoin="Round" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Canvas>
+                                    </Viewbox>
+                                </Border>
+                            </Grid>
+                            <DockPanel Margin="70,2,0,8">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding EndLabel}" Style="{StaticResource Secondary}" FontSize="11" />
+                                <TextBlock Text="{Binding StartLabel}" Style="{StaticResource Secondary}" FontSize="11" />
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Legend}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
+                                            <Rectangle Width="14" Height="3" Fill="{Binding Stroke}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBlock Text="{Binding Text}" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding LevelLabel}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Text="Dernières mesures" Style="{StaticResource SectionTitle}" />

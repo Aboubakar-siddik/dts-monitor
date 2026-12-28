@@ -39,6 +39,27 @@ describe('loadEdgeConfig', () => {
     });
     expect(config.agentEndpoint).toEqual({ host: '0.0.0.0', port: 8443 });
     expect(config.adminEndpoint).toEqual({ port: 8444 });
+    expect(config.history).toEqual({ retentionDays: 30 });
+  });
+
+  it('conservation des mesures : fichier, variable d’environnement, bornes 7 à 30 jours', () => {
+    const base = { name: 'pc_sentinel', owner: { password: 'o' }, app: { password: 'a' } };
+    const fromFile = loadEdgeConfig({
+      PC_SENTINEL_EDGE_DATA_DIR: dataDirectory({ database: base, retentionDays: 14 }),
+    });
+    expect(fromFile.history.retentionDays).toBe(14);
+    const fromEnv = loadEdgeConfig({
+      PC_SENTINEL_EDGE_DATA_DIR: dataDirectory({ database: base, retentionDays: 14 }),
+      PC_SENTINEL_EDGE_RETENTION_DAYS: '7',
+    });
+    expect(fromEnv.history.retentionDays).toBe(7);
+    for (const invalid of [6, 31, 10.5, '30j']) {
+      expect(() =>
+        loadEdgeConfig({
+          PC_SENTINEL_EDGE_DATA_DIR: dataDirectory({ database: base, retentionDays: invalid }),
+        }),
+      ).toThrow(/conservation des mesures/);
+    }
   });
 
   it('laisse les variables d’environnement remplacer le fichier', () => {

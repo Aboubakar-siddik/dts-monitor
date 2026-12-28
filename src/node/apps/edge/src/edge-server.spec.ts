@@ -124,8 +124,11 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
   }
 
   describe('démarrage', () => {
-    it('applique la migration 0001 et crée le contexte par défaut', async () => {
-      expect(server.migrations.applied).toEqual(['0001_serveur_minimal']);
+    it('applique les migrations 0001 et 0002 et crée le contexte par défaut', async () => {
+      expect(server.migrations.applied).toEqual([
+        '0001_serveur_minimal',
+        '0002_historique_mesures',
+      ]);
       const rows = await ownerQuery<{ prefixe: string; version: string; parametres: unknown }>(
         environment.config,
         'SELECT s.prefixe, p.version, p.parametres FROM site s CROSS JOIN politique p WHERE p.active',
@@ -180,10 +183,10 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
       const response = await admin('GET', '/admin/v1/status');
       expect(response.status).toBe(200);
       expect(response.body).toMatchObject({
-        server: { version: '0.5.0', contractVersion: '0.4.0' },
+        server: { version: '0.5.1', contractVersion: '0.4.0' },
         site: { prefix: 'PCS' },
         trust: { authorityFingerprint: server.runtime.pki.authorityFingerprint },
-        database: { reachable: true, schemaVersion: 1 },
+        database: { reachable: true, schemaVersion: 2 },
       });
     });
 
@@ -821,7 +824,7 @@ describe.skipIf(!databaseConfigured)('redémarrage et migrations', () => {
       await expect(migrate(environment.config.database, directory)).rejects.toThrow(
         /modifiée après son application/,
       );
-      writeFileSync(join(directory, '0003_trou.sql'), 'SELECT 1;');
+      writeFileSync(join(directory, '0009_trou.sql'), 'SELECT 1;');
       expect(() => readMigrations(directory)).toThrow(MigrationError);
     } finally {
       rmSync(directory, { recursive: true, force: true });
