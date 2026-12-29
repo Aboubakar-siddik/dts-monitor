@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
+import { type AgentPresence, presenceOf } from '../alerts/presence';
 import { audit } from '../audit/audit';
 import { toContractDate } from '../common/clock';
 import { ProblemException, Problems } from '../common/problem';
@@ -15,7 +16,7 @@ import { EDGE_RUNTIME, type EdgeRuntime } from '../runtime';
 import { EDGE_VERSION } from '../version';
 
 /** État effectif d'une installation vu par le serveur. */
-export type InstallationState = 'online' | 'offline' | 'unknown' | 'revoked' | 'retired';
+export type InstallationState = AgentPresence | 'revoked' | 'retired';
 
 /** Ligne de la liste des postes. */
 export interface InstallationSummary {
@@ -33,6 +34,11 @@ export interface InstallationSummary {
   certificateExpiresAt: string | null;
   lastInventoryAt: string | null;
   lastBatchAt: string | null;
+  /** Date de l'annonce de veille ou d'arrêt, si le poste en a envoyé une depuis son dernier signe de vie. */
+  announcedAt: string | null;
+  /** Santé : plus haute gravité des incidents ouverts ou pris en charge. */
+  health: 'normal' | 'warning' | 'critical';
+  activeIncidents: number;
 }
 
 interface InstallationRow {
@@ -47,6 +53,10 @@ interface InstallationRow {
   groupe: string;
   derniere_vie: Date | null;
   seuil_secondes: string | null;
+  annonce: string | null;
+  annonce_le: Date | null;
+  incidents_actifs: string;
+  critiques: string;
   cert_exp: Date | null;
   last_inventory: Date | null;
   last_batch: Date | null;
@@ -56,7 +66,12 @@ const INSTALLATIONS_QUERY = `
   SELECT i.id, i.statut, i.version, i.installe_le,
          b.id AS bien_id, b.numero, b.nom, b.serie,
          g.nom AS groupe,
-         p.derniere_vie, p.seuil_secondes,
+         p.derniere_vie, p.seuil_secondes, p.annonce, p.annonce_le,
+         (SELECT count(*) FROM incident inc
+           WHERE inc.org_id = i.org_id AND inc.bien_id = i.bien_id AND inc.etat IN ('open', 'acknowledged')) AS incidents_actifs,
+         (SELECT count(*) FROM incident inc
+           WHERE inc.org_id = i.org_id AND inc.bien_id = i.bien_id AND inc.etat IN ('open', 'acknowledged')
+             AND inc.gravite = 'critical') AS critiques,
          (SELECT max(c.expiration) FROM certificat c
            WHERE c.org_id = i.org_id AND c.installation_id = i.id AND c.revoque_le IS NULL) AS cert_exp,
          (SELECT max(v.releve_le) FROM inventaire v
@@ -357,11 +372,8 @@ export class AdminService {
       state = 'revoked';
     } else if (row.statut === 'retired') {
       state = 'retired';
-    } else if (row.derniere_vie === null) {
-      state = 'unknown';
     } else {
-      const threshold = Number(row.seuil_secondes ?? 90) * 1000;
-      state = now - row.derniere_vie.getTime() <= threshold ? 'online' : 'offline';
+      state = presenceOf(row, new Date(now));
     }
     return {
       installationId: row.id,
@@ -378,6 +390,17 @@ export class AdminService {
       certificateExpiresAt: row.cert_exp === null ? null : toContractDate(row.cert_exp),
       lastInventoryAt: row.last_inventory === null ? null : toContractDate(row.last_inventory),
       lastBatchAt: row.last_batch === null ? null : toContractDate(row.last_batch),
+      announcedAt:
+        row.annonce_le === null || (state !== 'suspended' && state !== 'shutdown')
+          ? null
+          : toContractDate(row.annonce_le),
+      health:
+        Number(row.critiques) > 0
+          ? 'critical'
+          : Number(row.incidents_actifs) > 0
+            ? 'warning'
+            : 'normal',
+      activeIncidents: Number(row.incidents_actifs),
     };
   }
 }

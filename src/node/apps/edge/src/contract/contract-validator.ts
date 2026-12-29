@@ -5,7 +5,7 @@ import { locateResource } from '../common/resources';
 
 const CONTRACT_ID = 'https://pc-sentinel.local/contract';
 
-/** Sch�mas du contrat utilis�s par le serveur local minimal. */
+/** Schémas du contrat utilisés par le serveur local minimal. */
 export type ContractSchemaName =
   | 'EnrollmentRequest'
   | 'Enrollment'
@@ -22,6 +22,13 @@ export type ContractSchemaName =
   | 'LocalBatch'
   | 'BatchResult'
   | 'SeriesPointPage'
+  | 'Rule'
+  | 'RuleList'
+  | 'RuleUpdate'
+  | 'Incident'
+  | 'IncidentPage'
+  | 'IncidentDetail'
+  | 'Transition'
   | 'Problem';
 
 const SCHEMA_NAMES: readonly ContractSchemaName[] = [
@@ -40,16 +47,23 @@ const SCHEMA_NAMES: readonly ContractSchemaName[] = [
   'LocalBatch',
   'BatchResult',
   'SeriesPointPage',
+  'Rule',
+  'RuleList',
+  'RuleUpdate',
+  'Incident',
+  'IncidentPage',
+  'IncidentDetail',
+  'Transition',
   'Problem',
 ];
 
-/** R�sultat d'une validation. */
+/** Résultat d'une validation. */
 export type ValidationOutcome = { valid: true } | { valid: false; reason: string };
 
 /**
- * Valide les corps �chang�s avec le contrat OpenAPI de r�f�rence (`contracts/openapi/pc-sentinel.openapi.json`),
- * sans recopie des sch�mas : toute �volution du contrat s'applique ici. Mode strict d'Ajv : un mot-cl� inconnu
- * dans le contrat arr�te le d�marrage plut�t que d'�tre ignor�.
+ * Valide les corps échangés avec le contrat OpenAPI de référence (`contracts/openapi/pc-sentinel.openapi.json`),
+ * sans recopie des schémas : toute évolution du contrat s'applique ici. Mode strict d'Ajv : un mot-clé inconnu
+ * dans le contrat arrête le démarrage plutôt que d'être ignoré.
  */
 export class ContractValidator {
   private readonly validators = new Map<ContractSchemaName, ValidateFunction>();
@@ -66,11 +80,11 @@ export class ContractValidator {
       components: { schemas: Record<string, unknown> };
     };
     this.contractVersion = document.info.version;
-    // Les r�f�rences internes du contrat (#/components/schemas/�) sont r��crites vers $defs.
+    // Les références internes du contrat (#/components/schemas/…) sont réécrites vers $defs.
     const definitions = JSON.parse(
       JSON.stringify(document.components.schemas).replaceAll('#/components/schemas/', '#/$defs/'),
     ) as Record<string, unknown>;
-    // strictRequired d�sactiv� : le contrat exige l�gitimement des propri�t�s dans des branches if/then (DeliveryResult).
+    // strictRequired désactivé : le contrat exige légitimement des propriétés dans des branches if/then (DeliveryResult).
     const ajv = new Ajv2020({
       strict: true,
       strictTypes: false,
@@ -82,7 +96,7 @@ export class ContractValidator {
     for (const name of SCHEMA_NAMES) {
       const validate = ajv.getSchema(`${CONTRACT_ID}#/$defs/${name}`);
       if (validate === undefined) {
-        throw new Error(`Sch�ma ${name} absent du contrat ${this.contractVersion}.`);
+        throw new Error(`Schéma ${name} absent du contrat ${this.contractVersion}.`);
       }
       this.validators.set(name, validate);
     }
@@ -92,7 +106,7 @@ export class ContractValidator {
   validate(name: ContractSchemaName, value: unknown): ValidationOutcome {
     const validate = this.validators.get(name);
     if (validate === undefined) {
-      throw new Error(`Sch�ma ${name} non charg�.`);
+      throw new Error(`Schéma ${name} non chargé.`);
     }
     if (validate(value)) {
       return { valid: true };

@@ -5,6 +5,8 @@ import { AdminService } from './admin/admin.service';
 import { AgentController } from './agent/agent.controller';
 import { AgentService } from './agent/agent.service';
 import { BatchIngestionService } from './agent/batch-ingestion.service';
+import { IncidentsService } from './alerts/incidents';
+import { RulesService } from './alerts/rules';
 import { EnrollmentController } from './enrollment/enrollment.controller';
 import { EnrollmentService } from './enrollment/enrollment.service';
 import { SeriesService } from './history/series.service';
@@ -30,6 +32,8 @@ export class EdgeModule {
         BatchIngestionService,
         AdminService,
         SeriesService,
+        RulesService,
+        IncidentsService,
         AgentEndpointGuard,
         AgentIdentityGuard,
         AdminGuard,

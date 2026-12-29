@@ -13,19 +13,19 @@ import { SqlState, hasSqlState, type Queryable } from '../database/database';
 import { EDGE_RUNTIME, type EdgeRuntime } from '../runtime';
 import { invitationDigest, normalizeInvitationCode } from './invitation-code';
 
-/** Dur�e de validit� d'un d�fi de reprise (contrat : 2 minutes au plus). */
+/** Durée de validité d'un défi de reprise (contrat : 2 minutes au plus). */
 export const CHALLENGE_LIFETIME_MS = 2 * 60_000;
-/** Nombre maximal de d�fis en cours pour une m�me demande. */
+/** Nombre maximal de défis en cours pour une même demande. */
 export const MAX_OPEN_CHALLENGES = 5;
 
-/** Contexte r�seau d'une requ�te d'enr�lement. */
+/** Contexte réseau d'une requête d'enrôlement. */
 export interface CallerInfo {
   readonly address: string;
   readonly userAgent: string | undefined;
   readonly traceId: string;
 }
 
-/** R�ponse Enrollment du contrat. */
+/** Réponse Enrollment du contrat. */
 export interface EnrollmentBody {
   requestId: string;
   installationId: string;
@@ -58,9 +58,9 @@ interface DemandRow {
 }
 
 /**
- * Enr�lement des agents (contrat 0.4.0) : code � usage unique consomm� atomiquement avec la cr�ation du bien, de
- * l'installation et du certificat ; requ�te rejou�e ? m�me r�ponse ; reprise par d�fi et preuve de possession.
- * Les �checs sont limit�s � 5 par minute et par adresse, et journalis�s sans le code ni la preuve.
+ * Enrôlement des agents (contrat 0.4.0) : code à usage unique consommé atomiquement avec la création du bien, de
+ * l'installation et du certificat ; requête rejouée → même réponse ; reprise par défi et preuve de possession.
+ * Les échecs sont limités à 5 par minute et par adresse, et journalisés sans le code ni la preuve.
  */
 @Injectable()
 export class EnrollmentService {
@@ -101,7 +101,7 @@ export class EnrollmentService {
           [context.organizationId, verified.keyDigest],
         );
         if ((reused.rowCount ?? 0) > 0) {
-          throw Problems.conflict('KEY_REUSED', 'Cette cl� a d�j� servi � un enr�lement.');
+          throw Problems.conflict('KEY_REUSED', 'Cette clé a déjà servi à un enrôlement.');
         }
 
         const assetId = randomUUID();
@@ -186,7 +186,7 @@ export class EnrollmentService {
         throw error;
       }
       if (hasSqlState(error, SqlState.uniqueViolation)) {
-        // M�me requestId trait� en parall�le : la premi�re transaction a gagn�, on renvoie sa r�ponse.
+        // Même requestId traité en parallèle : la première transaction a gagné, on renvoie sa réponse.
         const winner = await this.findDemand(database, body.requestId);
         if (winner !== undefined) {
           return this.replay(winner, verified.keyDigest, body.requestId);
@@ -286,7 +286,7 @@ export class EnrollmentService {
     if (!demand.empreinte_cle.equals(keyDigest)) {
       throw Problems.conflict(
         'REQUEST_CONFLICT',
-        'Cette demande a �t� enregistr�e avec une autre cl�.',
+        'Cette demande a été enregistrée avec une autre clé.',
       );
     }
     if (demand.installation_statut !== 'active') {
@@ -312,7 +312,7 @@ export class EnrollmentService {
       )
     ).rows[0];
     if (row === undefined) {
-      throw new Error(`Installation ${installationId} incompl�te.`);
+      throw new Error(`Installation ${installationId} incomplète.`);
     }
     const policy = await readActivePolicy(database, context);
     return {
@@ -338,7 +338,7 @@ export class EnrollmentService {
     return result.rows[0];
   }
 
-  /** Num�ro de parc suivant du site : pr�fixe + � -PC- � + s�quence sur 4 chiffres au moins (E5-7). */
+  /** Numéro de parc suivant du site : préfixe + « -PC- » + séquence sur 4 chiffres au moins (E5-7). */
   private async nextAssetNumber(client: Queryable): Promise<string> {
     const { context } = this.runtime;
     await client.query('SELECT 1 FROM site WHERE org_id = $1 AND id = $2 FOR UPDATE', [
@@ -377,7 +377,7 @@ export class EnrollmentService {
   }
 }
 
-/** Version de l'agent lue dans l'en-t�te User-Agent (� PcSentinel-Agent/0.4.11 �). */
+/** Version de l'agent lue dans l'en-tête User-Agent (« PcSentinel-Agent/0.4.11 »). */
 export function agentVersionOf(userAgent: string | undefined): string {
   const match = /^PcSentinel-Agent\/([0-9A-Za-z.+-]{1,30})(?:\s|$)/.exec(userAgent ?? '');
   return match?.[1] ?? 'inconnue';

@@ -448,6 +448,14 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
         state: string;
       }[];
       expect(later.find((item) => item.installationId === enrolled.installationId)?.state).toBe(
+        'delayed',
+      );
+      clock.advance(90_000);
+      const offline = (await admin('GET', '/admin/v1/installations')).body as {
+        installationId: string;
+        state: string;
+      }[];
+      expect(offline.find((item) => item.installationId === enrolled.installationId)?.state).toBe(
         'offline',
       );
     });

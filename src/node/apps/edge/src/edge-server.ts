@@ -7,6 +7,8 @@ import { type INestApplication, Logger, type LoggerService } from '@nestjs/commo
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import express from 'express';
+import { runEvaluation } from './alerts/evaluation';
+import { ensureDefaultRules } from './alerts/rules';
 import { ensureAdminToken, ensureEdgeContext } from './bootstrap/edge-context';
 import { type Clock, SystemClock } from './common/clock';
 import { FailureLimiter } from './common/failure-limiter';
@@ -34,6 +36,8 @@ export interface EdgeStartOptions {
   readonly partitionIntervalMs?: number;
   /** Intervalle du calcul des agrégats (défaut : 5 min ; 0 = désactivé, pour les tests qui l'appellent eux-mêmes). */
   readonly aggregationIntervalMs?: number;
+  /** Intervalle de l'évaluation des règles d'alerte (défaut : 60 s ; 0 = désactivé). */
+  readonly evaluationIntervalMs?: number;
 }
 
 /** Serveur local démarré. */
@@ -75,6 +79,7 @@ export async function startEdgeServer(
   };
   try {
     const context = await ensureEdgeContext(database, clock.now());
+    await ensureDefaultRules(database, context, clock.now());
     const pki = await PkiService.open(config.dataDirectory, () => clock.now(), names);
     const runtime: EdgeRuntime = {
       config,
@@ -154,6 +159,12 @@ export async function startEdgeServer(
     if (aggregationInterval > 0) {
       timers.push(repeat('agrégation', () => runAggregation(runtime), aggregationInterval));
     }
+    const evaluationInterval = options.evaluationIntervalMs ?? 60_000;
+    if (evaluationInterval > 0) {
+      timers.push(
+        repeat('évaluation des alertes', () => runEvaluation(runtime), evaluationInterval),
+      );
+    }
     for (const timer of timers) {
       timer.unref();
     }
@@ -186,7 +197,7 @@ export async function startEdgeServer(
 
 /** Traitement périodique sans chevauchement : un passage encore en cours fait sauter le suivant. */
 function repeat(name: string, task: () => Promise<unknown>, intervalMs: number): NodeJS.Timeout {
-  const logger = new Logger('Historique');
+  const logger = new Logger('Traitements');
   let running = false;
   return setInterval(() => {
     if (running) {

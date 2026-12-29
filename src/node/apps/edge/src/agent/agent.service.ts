@@ -20,20 +20,31 @@ export const MAX_RENEWALS_PER_DAY = 5;
 export class AgentService {
   constructor(@Inject(EDGE_RUNTIME) private readonly runtime: EdgeRuntime) {}
 
-  /** Signe de vie : présence mise à jour, version de l'agent retenue, révision de politique attendue renvoyée. */
+  /**
+   * Signe de vie : présence mise à jour, version de l'agent retenue, révision de politique attendue renvoyée. Une
+   * annonce de veille ou d'arrêt (`powerEvent`, ADR 0014 P2) est datée ; elle est effacée par le signe de vie suivant.
+   */
   async recordContact(
     agent: AgentIdentity,
-    heartbeat: { agentVersion: string },
+    heartbeat: { agentVersion: string; powerEvent?: 'suspend' | 'shutdown' },
   ): Promise<{ receivedAt: string; policyRevision: number }> {
     const { database, context, clock } = this.runtime;
     const now = clock.now();
     const policy = await readActivePolicy(database, context);
+    const announcement = heartbeat.powerEvent ?? null;
     await database.query(
-      `INSERT INTO presence (org_id, installation_id, derniere_vie, etat, seuil_secondes)
-       VALUES ($1, $2, $3, 'online', $4)
+      `INSERT INTO presence (org_id, installation_id, derniere_vie, etat, seuil_secondes, annonce, annonce_le)
+       VALUES ($1, $2, $3, 'online', $4, $5::text, CASE WHEN $5::text IS NULL THEN NULL ELSE $3::timestamptz END)
        ON CONFLICT (org_id, installation_id)
-       DO UPDATE SET derniere_vie = EXCLUDED.derniere_vie, etat = 'online', seuil_secondes = EXCLUDED.seuil_secondes`,
-      [agent.organizationId, agent.installationId, now, presenceThresholdSeconds(policy)],
+       DO UPDATE SET derniere_vie = EXCLUDED.derniere_vie, etat = 'online', seuil_secondes = EXCLUDED.seuil_secondes,
+                     annonce = EXCLUDED.annonce, annonce_le = EXCLUDED.annonce_le`,
+      [
+        agent.organizationId,
+        agent.installationId,
+        now,
+        presenceThresholdSeconds(policy),
+        announcement,
+      ],
     );
     await database.query(
       'UPDATE installation SET version = $3 WHERE org_id = $1 AND id = $2 AND version IS DISTINCT FROM $3',

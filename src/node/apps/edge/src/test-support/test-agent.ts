@@ -108,6 +108,7 @@ export function adminRequest(
   path: string,
   token: string | undefined,
   body?: unknown,
+  extraHeaders: Readonly<Record<string, string>> = {},
 ): Promise<TestResponse> {
   return new Promise((resolve, reject) => {
     const payload = body === undefined ? undefined : JSON.stringify(body);
@@ -121,6 +122,7 @@ export function adminRequest(
         headers: {
           ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
           ...(payload === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...extraHeaders,
         },
       },
       (response) => collect(response, resolve, reject),
