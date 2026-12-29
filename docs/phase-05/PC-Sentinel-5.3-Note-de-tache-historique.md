@@ -30,7 +30,10 @@
 - Mise à jour 0.5.0 → 0.5.1 sur le serveur installé : migration 0002 appliquée, courbes affichées pour PCS-PC-0002 (capture de la fiche).
 - Défaut signalé : l'écran Postes se reconstruisait toutes les 5 secondes, ce qui recréait la fiche (retour à « Processeur / 24 heures », liste déroulante refermée, clignotement).
 - Correction : liste et fiche mises à jour sur place (sélection, choix de l'historique et saisie en cours conservés) ; courbes relues au plus une fois par minute. Deux tests reproduisent le défaut. Suite complète : .NET 487 (485 réussis, 2 ignorés), Vitest 58.
-- `PcSentinel-Server-0.5.2-x64.msi` : à installer par-dessus la 0.5.1 pour vérification.
+- `PcSentinel-Server-0.5.2-x64.msi` installé par-dessus la 0.5.1 : choix « Mémoire utilisée / 7 jours » conservé pendant l'actualisation (capture), moyennes horaires du 22/12 au 29/12 affichées avec interruptions aux périodes d'arrêt.
+- Mise en veille d'un poste : déconnexion normale (service suspendu par Windows), reprise automatique au réveil confirmée par le porteur du projet ; distinction « En veille » / « Hors ligne » reportée au lot 5.4.
+
+**Lot 5.3 clos le 29/12/2026.**
 
 ## Limites et points ouverts
 
