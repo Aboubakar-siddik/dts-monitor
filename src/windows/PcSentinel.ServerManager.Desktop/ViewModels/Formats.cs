@@ -37,10 +37,67 @@ internal static class Formats
     public static (string Label, Severity Severity) Device(string state) => state switch
     {
         "online" => ("En ligne", Severity.Good),
+        "delayed" => ("En retard", Severity.Warning),
         "offline" => ("Hors ligne", Severity.Warning),
+        "suspended" => ("En veille", Severity.Neutral),
+        "shutdown" => ("Arrêté", Severity.Neutral),
         "revoked" => ("Révoqué", Severity.Error),
         "retired" => ("Retiré", Severity.Neutral),
         _ => ("Jamais vu", Severity.Neutral),
+    };
+
+    /// <summary>État de présence avec l'heure de l'annonce de veille ou d'arrêt (« En veille depuis 10:42 »).</summary>
+    public static (string Label, Severity Severity) Presence(InstallationSummary item, DateTimeOffset now)
+    {
+        var (label, severity) = Device(item.State);
+        if (item.State is "suspended" or "shutdown" && item.AnnouncedAt is { } announced)
+        {
+            var local = announced.ToLocalTime();
+            var sameDay = local.Date == now.ToLocalTime().Date;
+            label += " depuis " + local.ToString(sameDay ? "HH:mm" : "dd/MM HH:mm", French);
+        }
+
+        return (label, severity);
+    }
+
+    /// <summary>Santé d'un poste : incidents ouverts ou pris en charge.</summary>
+    public static (string Label, Severity Severity) Health(InstallationSummary item) => item.Health switch
+    {
+        "critical" => ($"{item.ActiveIncidents} alerte(s) dont critique", Severity.Error),
+        "warning" => ($"{item.ActiveIncidents} alerte(s)", Severity.Warning),
+        _ => (string.Empty, Severity.Good),
+    };
+
+    public static (string Label, Severity Severity) IncidentSeverity(string severity) =>
+        severity == "critical" ? ("Critique", Severity.Error) : ("Alerte", Severity.Warning);
+
+    public static string IncidentState(string state) => state switch
+    {
+        "open" => "Ouvert",
+        "acknowledged" => "Pris en charge",
+        "resolved" => "Rétabli",
+        "closed" => "Clos",
+        _ => state,
+    };
+
+    public static string Actor(string actor) => actor switch
+    {
+        "server" => "Serveur",
+        "localAdministrator" => "Administrateur local",
+        _ => "Utilisateur",
+    };
+
+    public static string Category(string category) => category switch
+    {
+        "cpu" => "Processeur",
+        "memory" => "Mémoire",
+        "disk" => "Disque",
+        "smart" => "SMART",
+        "temperature" => "Température",
+        "service" => "Service",
+        "network" => "Réseau",
+        "contact" => "Contact",
+        _ => category,
     };
 
     /// <summary>Durée écoulée lisible (« il y a 3 min »).</summary>

@@ -21,6 +21,12 @@
         <DataTemplate DataType="{x:Type vm:LogViewModel}">
             <views:LogView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AlertsViewModel}">
+            <views:AlertsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:RulesViewModel}">
+            <views:RulesView />
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
@@ -48,6 +54,18 @@
                         Command="{Binding NavigateCommand}" CommandParameter="enroll" />
                 <Button Content="Postes" Style="{StaticResource NavButton}" Tag="{Binding IsDevicesPage}"
                         Command="{Binding NavigateCommand}" CommandParameter="devices" />
+                <Button Style="{StaticResource NavButton}" Tag="{Binding IsAlertsPage}"
+                        Command="{Binding NavigateCommand}" CommandParameter="alerts">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Alertes" />
+                        <Border Background="#C62828" CornerRadius="9" Padding="7,0" Margin="8,0,0,0" MinWidth="18" VerticalAlignment="Center"
+                                Visibility="{Binding Alerts.ActiveCount, Converter={StaticResource EmptyToCollapsed}}">
+                            <TextBlock Text="{Binding Alerts.ActiveCount}" Foreground="White" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </Button>
+                <Button Content="Règles d'alerte" Style="{StaticResource NavButton}" Tag="{Binding IsRulesPage}"
+                        Command="{Binding NavigateCommand}" CommandParameter="rules" />
                 <Button Content="Configuration" Style="{StaticResource NavButton}" Tag="{Binding IsSetupPage}"
                         Command="{Binding NavigateCommand}" CommandParameter="setup" />
                 <Button Content="Journal" Style="{StaticResource NavButton}" Tag="{Binding IsLogPage}"

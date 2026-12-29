@@ -54,9 +54,12 @@
                                 <TextBlock FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}">
                                     <Run Text="{Binding Number, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Name, Mode=OneWay}" />
                                 </TextBlock>
-                                <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}">
+                                <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap">
                                     <Run Text="{Binding StateLabel, Mode=OneWay}" Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" /><Run Text=" · vu " /><Run Text="{Binding LastSeen, Mode=OneWay}" />
                                 </TextBlock>
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding HealthLabel}"
+                                           Foreground="{Binding HealthSeverity, Converter={StaticResource SeverityBrush}}"
+                                           Visibility="{Binding HealthLabel, Converter={StaticResource EmptyToCollapsed}}" />
                             </StackPanel>
                         </Grid>
                     </DataTemplate>
@@ -75,6 +78,13 @@
                             <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" FontSize="17" />
                         </DockPanel>
                         <ContentPresenter Content="{Binding Identity}" ContentTemplate="{StaticResource Lines}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Text="Incidents" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="{Binding IncidentSummary}" Style="{StaticResource Secondary}" Margin="0,0,0,6" />
+                        <ContentPresenter Content="{Binding Incidents}" ContentTemplate="{StaticResource Lines}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" DataContext="{Binding History}">
@@ -110,7 +120,8 @@
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Polyline Points="{Binding Points}" Stroke="{Binding Stroke}" StrokeThickness="2" StrokeLineJoin="Round" />
+                                                        <Polyline Points="{Binding Points}" Stroke="{Binding Stroke}" StrokeThickness="{Binding Thickness}" StrokeLineJoin="Round"
+                                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>

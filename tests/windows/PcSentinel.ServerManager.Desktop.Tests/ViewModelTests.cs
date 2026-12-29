@@ -315,7 +315,9 @@ public sealed class ViewModelTests : IDisposable
         Assert.Equal(3, curve.Segments.Count);
         Assert.Equal(new WpfPoint[] { new(0, 126), new(10, 112) }, curve.Segments[0]);
         Assert.Equal(2, curve.Segments[1].Count);
-        Assert.Equal(new WpfPoint(28, 70), curve.Segments[1][0]);
+        Assert.Equal(new WpfPoint(29.5, 70), curve.Segments[1][0]);
+        Assert.True(HistoryViewModel.IsDot(curve.Segments[1]));
+        Assert.False(HistoryViewModel.IsDot(curve.Segments[0]));
         Assert.Equal(new WpfPoint[] { new(100, 0), new(110, 140) }, curve.Segments[2]);
         Assert.Equal(36, curve.Average);
         Assert.Equal(100, curve.Maximum);

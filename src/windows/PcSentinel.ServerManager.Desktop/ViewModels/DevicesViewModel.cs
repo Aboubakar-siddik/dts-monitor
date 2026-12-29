@@ -6,7 +6,7 @@ using PcSentinel.ServerManager.Desktop.Services;
 namespace PcSentinel.ServerManager.Desktop.ViewModels;
 
 /// <summary>Ligne de la liste des postes.</summary>
-internal sealed record DeviceRow(string InstallationId, string Number, string Name, string Group, string StateLabel, Severity Severity, string LastSeen, string Version);
+internal sealed record DeviceRow(string InstallationId, string Number, string Name, string Group, string StateLabel, Severity Severity, string LastSeen, string Version, string HealthLabel = "", Severity HealthSeverity = Severity.Good);
 
 /// <summary>Écran « Postes » : liste, fiche du poste sélectionné, révocation.</summary>
 internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvider time) : ObservableObject
@@ -45,8 +45,9 @@ internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvi
         var selectedId = Selected?.InstallationId;
         var rows = installations.Select(item =>
         {
-            var (label, severity) = Formats.Device(item.State);
-            return new DeviceRow(item.InstallationId, item.AssetNumber, item.AssetName, item.GroupName, label, severity, Formats.Ago(item.LastSeenAt, now), item.AgentVersion);
+            var (label, severity) = Formats.Presence(item, now);
+            var (health, healthSeverity) = Formats.Health(item);
+            return new DeviceRow(item.InstallationId, item.AssetNumber, item.AssetName, item.GroupName, label, severity, Formats.Ago(item.LastSeenAt, now), item.AgentVersion, health, healthSeverity);
         }).ToList();
 
         // Mise à jour sur place : seules les lignes modifiées sont remplacées, la sélection et la fiche sont conservées.
@@ -78,9 +79,10 @@ internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvi
         }
 
         var online = installations.Count(item => item.State == "online");
+        var alerting = installations.Count(item => item.ActiveIncidents > 0);
         Summary = installations.Count == 0
             ? "Aucun poste enrôlé : créez un code dans « Enrôler un poste »."
-            : $"{installations.Count} poste(s) · {online} en ligne";
+            : $"{installations.Count} poste(s) · {online} en ligne" + (alerting > 0 ? $" · {alerting} en alerte" : string.Empty);
 
         if (Selected is null)
         {
@@ -102,6 +104,7 @@ internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvi
         try
         {
             view.Update(await admin.GetInstallationAsync(view.InstallationId, CancellationToken.None));
+            view.SetIncidents(await admin.GetIncidentsAsync(true, view.AssetId, CancellationToken.None));
         }
         catch (EdgeAdminException failure)
         {
@@ -139,6 +142,7 @@ internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvi
             var view = new DeviceDetailViewModel(detail, admin, time);
             view.Revoked += async (_, _) => await RefreshAsync();
             Detail = view;
+            view.SetIncidents(await admin.GetIncidentsAsync(true, view.AssetId, CancellationToken.None));
             await view.History.LoadAsync();
         }
         catch (EdgeAdminException failure)

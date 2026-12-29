@@ -18,6 +18,8 @@ internal sealed partial class MainViewModel : ObservableObject
         Status = new StatusViewModel(service, admin, clipboard, () => Setup.IsConfigured);
         Enroll = new EnrollViewModel(admin, clipboard, time);
         Devices = new DevicesViewModel(admin, time);
+        Alerts = new AlertsViewModel(admin, time);
+        Rules = new RulesViewModel(admin);
         Log = new LogViewModel(logs);
         Setup.Completed += async (_, _) =>
         {
@@ -38,8 +40,12 @@ internal sealed partial class MainViewModel : ObservableObject
 
     public LogViewModel Log { get; }
 
+    public AlertsViewModel Alerts { get; }
+
+    public RulesViewModel Rules { get; }
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsStatusPage), nameof(IsEnrollPage), nameof(IsDevicesPage), nameof(IsSetupPage), nameof(IsLogPage))]
+    [NotifyPropertyChangedFor(nameof(IsStatusPage), nameof(IsEnrollPage), nameof(IsDevicesPage), nameof(IsSetupPage), nameof(IsLogPage), nameof(IsAlertsPage), nameof(IsRulesPage))]
     public partial object CurrentPage { get; set; }
 
     public bool IsStatusPage => CurrentPage == Status;
@@ -51,6 +57,10 @@ internal sealed partial class MainViewModel : ObservableObject
     public bool IsSetupPage => CurrentPage == Setup;
 
     public bool IsLogPage => CurrentPage == Log;
+
+    public bool IsAlertsPage => CurrentPage == Alerts;
+
+    public bool IsRulesPage => CurrentPage == Rules;
 
     [ObservableProperty]
     public partial string Footer { get; set; }
@@ -78,7 +88,16 @@ internal sealed partial class MainViewModel : ObservableObject
             Log.Refresh();
         }
 
-        Footer = $"Actualisé à {_time.GetLocalNow():HH:mm:ss} · gestionnaire 0.5.2";
+        if (CurrentPage == Alerts)
+        {
+            await Alerts.RefreshAsync();
+        }
+        else if (Setup.IsConfigured)
+        {
+            await Alerts.RefreshCountAsync();
+        }
+
+        Footer = $"Actualisé à {_time.GetLocalNow():HH:mm:ss} · gestionnaire 0.5.3";
     }
 
     [RelayCommand]
@@ -90,8 +109,16 @@ internal sealed partial class MainViewModel : ObservableObject
             "devices" => Devices,
             "setup" => Setup,
             "log" => Log,
+            "alerts" => Alerts,
+            "rules" => Rules,
             _ => Status,
         };
+        if (CurrentPage == Rules)
+        {
+            // Pas d'actualisation périodique des règles : une saisie en cours ne doit pas être effacée.
+            await Rules.RefreshAsync();
+        }
+
         await RefreshAsync();
     }
 }

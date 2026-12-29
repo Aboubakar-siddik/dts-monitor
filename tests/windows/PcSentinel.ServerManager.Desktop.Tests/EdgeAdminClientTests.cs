@@ -101,12 +101,52 @@ public sealed class EdgeAdminClientTests : IDisposable
     {
         public List<string> Requests { get; } = [];
 
+        public List<HttpRequestMessage> Messages { get; } = [];
+
+        public List<string?> Bodies { get; } = [];
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Requests.Add(request.RequestUri!.AbsoluteUri);
+            Messages.Add(request);
+            Bodies.Add(request.Content?.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult());
             var body = bodies[Math.Min(Requests.Count - 1, bodies.Length - 1)];
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
         }
+    }
+
+    [Fact]
+    public async Task Les_decisions_sur_un_incident_portent_la_revision_dans_If_Match()
+    {
+        var handler = new SequenceHandler(
+            """{"id":"i","assetId":"a","category":"cpu","state":"acknowledged","severity":"warning","openedAt":"2026-12-29T09:00:00Z","revision":4,"ruleCode":"cpu.high","ruleVersion":1,"component":"system","acknowledgedAt":"2026-12-29T09:30:00Z"}""");
+        using var client = new EdgeAdminClient(Configure(), handler);
+
+        var incident = await client.ChangeIncidentAsync("i", 3, "acknowledge", "  pris en charge  ", _cancellation);
+
+        Assert.Equal("acknowledged", incident.State);
+        Assert.Equal("http://127.0.0.1:18444/admin/v1/incidents/i/transitions", handler.Requests[0]);
+        Assert.Equal("\"3\"", string.Join(',', handler.Messages[0].Headers.GetValues("If-Match")));
+        Assert.Equal("""{"action":"acknowledge","comment":"pris en charge"}""", handler.Bodies[0]);
+    }
+
+    [Fact]
+    public async Task Les_incidents_actifs_d_un_poste_et_les_regles_se_lisent_toutes_pages_comprises()
+    {
+        var handler = new SequenceHandler(
+            """{"items":[{"id":"i1","assetId":"a","category":"disk","state":"open","severity":"critical","openedAt":"2026-12-29T09:00:00Z","revision":1,"ruleCode":"disk.full","ruleVersion":1,"component":"C:"}],"nextCursor":"c1"}""",
+            """{"items":[]}""",
+            """{"items":[{"code":"contact.lost","version":2,"kind":"contact","category":"contact","name":"Perte de contact","severity":"warning","enabled":true,"holdSeconds":900,"updatedAt":"2026-12-29T09:00:00Z"}]}""");
+        using var client = new EdgeAdminClient(Configure(), handler);
+
+        var incidents = await client.GetIncidentsAsync(true, "a", _cancellation);
+        var rules = await client.GetRulesAsync(_cancellation);
+
+        Assert.Equal("C:", Assert.Single(incidents).Component);
+        Assert.Equal("http://127.0.0.1:18444/admin/v1/incidents?limit=200&active=true&assetId=a", handler.Requests[0]);
+        Assert.EndsWith("&cursor=c1", handler.Requests[1], StringComparison.Ordinal);
+        Assert.Equal(("contact.lost", 2L), (rules[0].Code, rules[0].Version));
+        Assert.Null(rules[0].OpenThreshold);
     }
 
     private sealed class StubHandler(HttpStatusCode status, string body, string mediaType = "application/json") : HttpMessageHandler

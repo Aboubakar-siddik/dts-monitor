@@ -184,7 +184,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
       const response = await admin('GET', '/admin/v1/status');
       expect(response.status).toBe(200);
       expect(response.body).toMatchObject({
-        server: { version: '0.5.2', contractVersion: '0.5.0' },
+        server: { version: '0.5.3', contractVersion: '0.5.0' },
         site: { prefix: 'PCS' },
         trust: { authorityFingerprint: server.runtime.pki.authorityFingerprint },
         database: { reachable: true, schemaVersion: 3 },

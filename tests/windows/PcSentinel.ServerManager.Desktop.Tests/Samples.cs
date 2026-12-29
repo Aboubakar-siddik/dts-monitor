@@ -61,6 +61,22 @@ internal static class Samples
         return points;
     }
 
+    public static List<IncidentItem> Incidents() =>
+    [
+        new("inc-1", "a-i-1", "cpu", "open", "warning", Now.AddMinutes(-12), 1, "cpu.high", 1, "system"),
+        new("inc-2", "a-i-2", "contact", "acknowledged", "warning", Now.AddHours(-2), 2, "contact.lost", 1, "agent", Now.AddHours(-1)),
+        new("inc-3", "a-i-1", "disk", "resolved", "critical", Now.AddHours(-5), 2, "disk.full", 1, "C:", null, Now.AddHours(-1)),
+        new("inc-4", "a-i-2", "memory", "closed", "warning", Now.AddDays(-2), 3, "memory.high", 1, "system", null, Now.AddDays(-2), Now.AddDays(-1)),
+    ];
+
+    public static List<RuleItem> Rules() =>
+    [
+        new("cpu.high", 1, "measurement", "cpu", "Processeur surchargé", "warning", true, 300, Now.AddDays(-1), "cpu.usage", "percent", "above", 90, 80, 300, 0.6),
+        new("disk.low", 1, "measurement", "disk", "Disque presque plein", "warning", true, 900, Now.AddDays(-1), "volume.free", "percent", "below", 10, 15, 900, 0.6),
+        new("smart.degraded", 1, "smart", "smart", "Santé SMART dégradée", "warning", true, 60, Now.AddDays(-1)),
+        new("contact.lost", 2, "contact", "contact", "Perte de contact", "warning", true, 900, Now.AddDays(-1)),
+    ];
+
     public static InstallationDetail Detail(InstallationSummary summary) => new(
         summary,
         new InventoryInfo(

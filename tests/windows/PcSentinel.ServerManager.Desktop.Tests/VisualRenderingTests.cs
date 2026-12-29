@@ -59,6 +59,12 @@ public sealed class VisualRenderingTests
 
                 main.Log.Refresh();
                 Render(output, "serveur-5-journal", main, main.Log);
+
+                main.Alerts.RefreshAsync().GetAwaiter().GetResult();
+                Render(output, "serveur-6-alertes", main, main.Alerts);
+
+                main.Rules.RefreshAsync().GetAwaiter().GetResult();
+                Render(output, "serveur-7-regles", main, main.Rules);
             });
         }
         finally
@@ -70,7 +76,7 @@ public sealed class VisualRenderingTests
         }
 
         Assert.Empty(bindingErrors);
-        Assert.Equal(5, Directory.GetFiles(output, "serveur-*.png").Length);
+        Assert.Equal(7, Directory.GetFiles(output, "serveur-*.png").Length);
     }
 
     private static void Render(string output, string name, MainViewModel main, object page)

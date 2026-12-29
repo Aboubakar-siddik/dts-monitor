@@ -1,6 +1,6 @@
 {
   "name": "@pc-sentinel/edge",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "type": "commonjs",
   "description": "PC Sentinel — serveur local (NestJS) : enrôlement, opérations des agents, administration locale.",

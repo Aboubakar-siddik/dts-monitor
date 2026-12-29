@@ -43,6 +43,77 @@ internal sealed class FakeAdmin : IEdgeAdminClient
 
     public Func<string, DateTimeOffset, DateTimeOffset, IReadOnlyList<SeriesPoint>> Series { get; set; } = Samples.Series;
 
+    public List<IncidentItem> Incidents { get; } = Samples.Incidents();
+
+    public List<RuleItem> Rules { get; } = Samples.Rules();
+
+    public List<(string Id, long Revision, string Action, string? Comment)> Decisions { get; } = [];
+
+    public List<(string Code, RuleUpdateRequest Update)> RuleUpdates { get; } = [];
+
+    public EdgeAdminException? DecisionFailure { get; set; }
+
+    public EdgeAdminException? RuleFailure { get; set; }
+
+    public Task<IReadOnlyList<IncidentItem>> GetIncidentsAsync(bool activeOnly, string? assetId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<IncidentItem>>(
+            [.. Incidents.Where(item => (!activeOnly || item.State != "closed") && (assetId is null || item.AssetId == assetId))]);
+
+    public Task<IncidentDetail> GetIncidentAsync(string incidentId, CancellationToken cancellationToken)
+    {
+        var incident = Incidents.Single(item => item.Id == incidentId);
+        IReadOnlyList<IncidentTransitionItem> transitions =
+        [
+            new(1, incident.OpenedAt, "open", "server", "Processeur surchargé : au moins 94,5 % sur 5 min (seuil 90 %, 5 mesures)."),
+            .. Decisions.Where(item => item.Id == incidentId).Select((item, index) => new IncidentTransitionItem(index + 2, Samples.Now, item.Action == "acknowledge" ? "acknowledged" : "closed", "localAdministrator", item.Comment)),
+        ];
+        return Task.FromResult(new IncidentDetail(incident, transitions));
+    }
+
+    public Task<IncidentItem> ChangeIncidentAsync(string incidentId, long revision, string action, string? comment, CancellationToken cancellationToken)
+    {
+        if (DecisionFailure is not null)
+        {
+            return Task.FromException<IncidentItem>(DecisionFailure);
+        }
+
+        Decisions.Add((incidentId, revision, action, comment));
+        var index = Incidents.FindIndex(item => item.Id == incidentId);
+        var state = action switch
+        {
+            "acknowledge" => "acknowledged",
+            "close" => "closed",
+            _ => "open",
+        };
+        Incidents[index] = Incidents[index] with { State = state, Revision = revision + 1 };
+        return Task.FromResult(Incidents[index]);
+    }
+
+    public Task<IReadOnlyList<RuleItem>> GetRulesAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RuleItem>>([.. Rules]);
+
+    public Task<RuleItem> UpdateRuleAsync(string code, RuleUpdateRequest update, CancellationToken cancellationToken)
+    {
+        if (RuleFailure is not null)
+        {
+            return Task.FromException<RuleItem>(RuleFailure);
+        }
+
+        RuleUpdates.Add((code, update));
+        var index = Rules.FindIndex(item => item.Code == code);
+        Rules[index] = Rules[index] with
+        {
+            Version = Rules[index].Version + 1,
+            Enabled = update.Enabled,
+            Severity = update.Severity,
+            HoldSeconds = update.HoldSeconds,
+            OpenThreshold = update.OpenThreshold ?? Rules[index].OpenThreshold,
+            RecoveryThreshold = update.RecoveryThreshold ?? Rules[index].RecoveryThreshold,
+            RecoverySeconds = update.RecoverySeconds ?? Rules[index].RecoverySeconds,
+        };
+        return Task.FromResult(Rules[index]);
+    }
+
     public Task<EdgeStatus> GetStatusAsync(CancellationToken cancellationToken)
     {
         StatusCalls++;

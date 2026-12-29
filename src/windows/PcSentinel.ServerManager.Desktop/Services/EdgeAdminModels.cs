@@ -54,7 +54,10 @@ internal sealed record InstallationSummary(
     DateTimeOffset? LastSeenAt,
     DateTimeOffset? CertificateExpiresAt,
     DateTimeOffset? LastInventoryAt,
-    DateTimeOffset? LastBatchAt);
+    DateTimeOffset? LastBatchAt,
+    DateTimeOffset? AnnouncedAt = null,
+    string Health = "normal",
+    int ActiveIncidents = 0);
 
 internal sealed record ComponentItem(string Kind, string? Model, string? Serial, string Health, IReadOnlyDictionary<string, string> Attributes);
 
@@ -81,17 +84,85 @@ internal sealed record SeriesPoint(DateTimeOffset Start, int Seconds, int ValidC
 /// <summary>Page de points (SeriesPointPage du contrat).</summary>
 internal sealed record SeriesPointPage(IReadOnlyList<SeriesPoint> Items, string? NextCursor);
 
+/// <summary>Incident (Incident du contrat 0.5.0).</summary>
+internal sealed record IncidentItem(
+    string Id,
+    string AssetId,
+    string Category,
+    string State,
+    string Severity,
+    DateTimeOffset OpenedAt,
+    long Revision,
+    string RuleCode,
+    long RuleVersion,
+    string Component,
+    DateTimeOffset? AcknowledgedAt = null,
+    DateTimeOffset? ResolvedAt = null,
+    DateTimeOffset? ClosedAt = null);
+
+/// <summary>Page d'incidents (IncidentPage).</summary>
+internal sealed record IncidentPage(IReadOnlyList<IncidentItem> Items, string? NextCursor);
+
+/// <summary>Transition d'un incident (IncidentTransition).</summary>
+internal sealed record IncidentTransitionItem(long Revision, DateTimeOffset At, string State, string Actor, string? Comment);
+
+/// <summary>Incident et historique (IncidentDetail).</summary>
+internal sealed record IncidentDetail(IncidentItem Incident, IReadOnlyList<IncidentTransitionItem> Transitions);
+
+/// <summary>Décision sur un incident (Transition).</summary>
+internal sealed record IncidentTransitionRequest(string Action, string? Comment);
+
+/// <summary>Règle d'alerte (Rule).</summary>
+internal sealed record RuleItem(
+    string Code,
+    long Version,
+    string Kind,
+    string Category,
+    string Name,
+    string Severity,
+    bool Enabled,
+    int HoldSeconds,
+    DateTimeOffset UpdatedAt,
+    string? Metric = null,
+    string? Unit = null,
+    string? Direction = null,
+    double? OpenThreshold = null,
+    double? RecoveryThreshold = null,
+    int? RecoverySeconds = null,
+    double? MinimumCoverage = null);
+
+/// <summary>Liste des règles (RuleList).</summary>
+internal sealed record RuleList(IReadOnlyList<RuleItem> Items);
+
+/// <summary>Modification d'une règle (RuleUpdate).</summary>
+internal sealed record RuleUpdateRequest(
+    long ExpectedVersion,
+    bool Enabled,
+    string Severity,
+    int HoldSeconds,
+    double? OpenThreshold = null,
+    double? RecoveryThreshold = null,
+    int? RecoverySeconds = null,
+    double? MinimumCoverage = null);
+
 internal sealed record RevocationReceipt(string Id, string Status, DateTimeOffset RecordedAt);
 
 internal sealed record ProblemBody(string? Code, string? Title, string? Detail);
 
 /// <summary>Sérialisation des échanges avec l'API d'administration.</summary>
-[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(EdgeStatus))]
 [JsonSerializable(typeof(EnrollmentInvitation))]
 [JsonSerializable(typeof(IReadOnlyList<InstallationSummary>))]
 [JsonSerializable(typeof(InstallationDetail))]
 [JsonSerializable(typeof(SeriesPointPage))]
+[JsonSerializable(typeof(IncidentPage))]
+[JsonSerializable(typeof(IncidentDetail))]
+[JsonSerializable(typeof(IncidentItem))]
+[JsonSerializable(typeof(IncidentTransitionRequest))]
+[JsonSerializable(typeof(RuleList))]
+[JsonSerializable(typeof(RuleItem))]
+[JsonSerializable(typeof(RuleUpdateRequest))]
 [JsonSerializable(typeof(RevocationReceipt))]
 [JsonSerializable(typeof(ProblemBody))]
 [JsonSerializable(typeof(Dictionary<string, string>))]

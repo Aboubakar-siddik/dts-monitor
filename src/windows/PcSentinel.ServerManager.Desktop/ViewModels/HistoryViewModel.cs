@@ -12,7 +12,7 @@ internal sealed record HistoryPeriod(string Label, TimeSpan Span);
 internal sealed record HistoryMetric(string Metric, string Label);
 
 /// <summary>Morceau continu d'une courbe (une lacune interrompt le tracé).</summary>
-internal sealed record ChartSegment(PointCollection Points, Brush Stroke);
+internal sealed record ChartSegment(PointCollection Points, Brush Stroke, double Thickness = 2);
 
 /// <summary>Légende d'une courbe.</summary>
 internal sealed record ChartLegend(string Text, Brush Stroke);
@@ -213,9 +213,13 @@ internal sealed partial class HistoryViewModel : ObservableObject
         return new ChartData(curves, scale, unit, seconds);
     }
 
-    /// <summary>Un point isolé devient un court trait horizontal pour rester visible.</summary>
+    /// <summary>Un point isolé devient un segment très court, dessiné comme un rond (extrémités arrondies, trait épais).</summary>
     private static List<Point> Finish(List<Point> points) =>
-        points.Count == 1 ? [new Point(Math.Max(0, points[0].X - 2), points[0].Y), new Point(Math.Min(ChartWidth, points[0].X + 2), points[0].Y)] : points;
+        points.Count == 1 ? [new Point(Math.Max(0, points[0].X - 0.5), points[0].Y), new Point(Math.Min(ChartWidth, points[0].X + 0.5), points[0].Y)] : points;
+
+    /// <summary>Indique un segment issu d'un point isolé.</summary>
+    internal static bool IsDot(IReadOnlyList<Point> segment) =>
+        segment.Count == 2 && Math.Abs(segment[1].X - segment[0].X) <= 1 && segment[1].Y.Equals(segment[0].Y);
 
     /// <summary>Plafond lisible de l'échelle (1, 2 ou 5 × 10ⁿ au-dessus du maximum).</summary>
     internal static double NiceCeiling(double value)
@@ -270,7 +274,7 @@ internal sealed partial class HistoryViewModel : ObservableObject
             {
                 var collection = new PointCollection(part);
                 collection.Freeze();
-                segments.Add(new ChartSegment(collection, brush));
+                segments.Add(new ChartSegment(collection, brush, IsDot(part) ? 6 : 2));
             }
 
             var name = Formats.Component(curve.Component);

@@ -19,6 +19,7 @@ internal sealed partial class DeviceDetailViewModel : ObservableObject
         _admin = admin;
         _time = time;
         InstallationId = detail.Installation.InstallationId;
+        AssetId = detail.Installation.AssetId;
         History = new HistoryViewModel(admin, detail.Installation.AssetId, time);
         Update(detail);
     }
@@ -33,7 +34,7 @@ internal sealed partial class DeviceDetailViewModel : ObservableObject
         var item = detail.Installation;
         var now = _time.GetUtcNow();
         Title = $"{item.AssetNumber} — {item.AssetName}";
-        var (stateLabel, severity) = Formats.Device(item.State);
+        var (stateLabel, severity) = Formats.Presence(item, now);
         StateLabel = stateLabel;
         Severity = severity;
         IsActive = item.Status == "active";
@@ -65,6 +66,31 @@ internal sealed partial class DeviceDetailViewModel : ObservableObject
     public event EventHandler? Revoked;
 
     public string InstallationId { get; }
+
+    public string AssetId { get; }
+
+    /// <summary>Incidents non clos du poste (ouverts, pris en charge, rétablis en attente de clôture).</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<DetailLine> Incidents { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial string IncidentSummary { get; private set; } = "Aucun incident.";
+
+    /// <summary>Met à jour la carte « Incidents ».</summary>
+    public void SetIncidents(IReadOnlyList<IncidentItem> incidents)
+    {
+        ArgumentNullException.ThrowIfNull(incidents);
+        var now = _time.GetUtcNow();
+        Incidents = Keep(Incidents, incidents
+            .Select(incident => new DetailLine(
+                $"{Formats.Category(incident.Category)} — {incident.Component}",
+                $"{Formats.IncidentSeverity(incident.Severity).Label} · {Formats.IncidentState(incident.State)} · ouvert {Formats.Ago(incident.OpenedAt, now)}"))
+            .ToList());
+        var active = incidents.Count(incident => incident.State is "open" or "acknowledged");
+        IncidentSummary = incidents.Count == 0
+            ? "Aucun incident."
+            : $"{active} incident(s) actif(s), {incidents.Count - active} rétabli(s) en attente de clôture.";
+    }
 
     [ObservableProperty]
     public partial string Title { get; private set; } = string.Empty;
