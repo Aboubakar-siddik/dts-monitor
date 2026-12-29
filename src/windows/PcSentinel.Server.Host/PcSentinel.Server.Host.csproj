@@ -6,7 +6,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>PcSentinel.Server.Host</RootNamespace>
     <AssemblyName>PcSentinel.Server.Host</AssemblyName>
-    <Version>0.5.1</Version>
+    <Version>0.5.2</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 

@@ -57,6 +57,11 @@ internal sealed partial class HistoryViewModel : ObservableObject
     private readonly string _assetId;
     private readonly TimeProvider _time;
     private int _generation;
+    private bool _loading;
+    private DateTimeOffset? _loadedAt;
+
+    /// <summary>Délai minimal entre deux relectures automatiques des courbes.</summary>
+    public static readonly TimeSpan RefreshInterval = TimeSpan.FromMinutes(1);
 
     public HistoryViewModel(IEdgeAdminClient admin, string assetId, TimeProvider time)
     {
@@ -110,8 +115,14 @@ internal sealed partial class HistoryViewModel : ObservableObject
         var metric = SelectedMetric;
         var end = _time.GetUtcNow();
         var start = end - SelectedPeriod.Span;
-        Message = "Chargement…";
+        _loadedAt = end;
+        if (!HasData)
+        {
+            Message = "Chargement…";
+        }
+
         IReadOnlyList<SeriesPoint> points;
+        _loading = true;
         try
         {
             points = await _admin.GetSeriesAsync(_assetId, metric.Metric, start, end, CancellationToken.None);
@@ -126,12 +137,23 @@ internal sealed partial class HistoryViewModel : ObservableObject
 
             return;
         }
+        finally
+        {
+            if (generation == _generation)
+            {
+                _loading = false;
+            }
+        }
 
         if (generation == _generation)
         {
             Show(points.Count == 0 ? null : Build(points, start, end), start, end, metric);
         }
     }
+
+    /// <summary>Relit la période choisie si la dernière lecture date d'au moins une minute (actualisation périodique).</summary>
+    public Task RefreshIfDueAsync() =>
+        _loading || (_loadedAt is { } at && _time.GetUtcNow() - at < RefreshInterval) ? Task.CompletedTask : LoadAsync();
 
     /// <summary>
     /// Convertit les points en courbes : abscisse proportionnelle au temps (milieu de l'intervalle pour les moyennes),

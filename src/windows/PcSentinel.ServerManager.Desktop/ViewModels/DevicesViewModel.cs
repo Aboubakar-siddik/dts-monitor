@@ -11,6 +11,8 @@ internal sealed record DeviceRow(string InstallationId, string Number, string Na
 /// <summary>Écran « Postes » : liste, fiche du poste sélectionné, révocation.</summary>
 internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvider time) : ObservableObject
 {
+    private bool _refreshing;
+
     [ObservableProperty]
     public partial string Summary { get; set; } = string.Empty;
 
@@ -41,22 +43,82 @@ internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvi
 
         var now = time.GetUtcNow();
         var selectedId = Selected?.InstallationId;
-        Items.Clear();
-        foreach (var item in installations)
+        var rows = installations.Select(item =>
         {
             var (label, severity) = Formats.Device(item.State);
-            Items.Add(new DeviceRow(item.InstallationId, item.AssetNumber, item.AssetName, item.GroupName, label, severity, Formats.Ago(item.LastSeenAt, now), item.AgentVersion));
+            return new DeviceRow(item.InstallationId, item.AssetNumber, item.AssetName, item.GroupName, label, severity, Formats.Ago(item.LastSeenAt, now), item.AgentVersion);
+        }).ToList();
+
+        // Mise à jour sur place : seules les lignes modifiées sont remplacées, la sélection et la fiche sont conservées.
+        _refreshing = true;
+        try
+        {
+            for (var index = 0; index < rows.Count; index++)
+            {
+                if (index >= Items.Count)
+                {
+                    Items.Add(rows[index]);
+                }
+                else if (Items[index] != rows[index])
+                {
+                    Items[index] = rows[index];
+                }
+            }
+
+            while (Items.Count > rows.Count)
+            {
+                Items.RemoveAt(Items.Count - 1);
+            }
+
+            Selected = Items.FirstOrDefault(row => row.InstallationId == selectedId) ?? Items.FirstOrDefault();
+        }
+        finally
+        {
+            _refreshing = false;
         }
 
         var online = installations.Count(item => item.State == "online");
         Summary = installations.Count == 0
             ? "Aucun poste enrôlé : créez un code dans « Enrôler un poste »."
             : $"{installations.Count} poste(s) · {online} en ligne";
-        Selected = Items.FirstOrDefault(row => row.InstallationId == selectedId) ?? Items.FirstOrDefault();
+
+        if (Selected is null)
+        {
+            Detail = null;
+        }
+        else if (Detail?.InstallationId != Selected.InstallationId)
+        {
+            await LoadDetailAsync(Selected.InstallationId);
+        }
+        else
+        {
+            await RefreshDetailAsync(Detail);
+        }
+    }
+
+    /// <summary>Actualise la fiche affichée sans la recréer ; les courbes sont relues au plus une fois par minute.</summary>
+    private async Task RefreshDetailAsync(DeviceDetailViewModel view)
+    {
+        try
+        {
+            view.Update(await admin.GetInstallationAsync(view.InstallationId, CancellationToken.None));
+        }
+        catch (EdgeAdminException failure)
+        {
+            Message = failure.Message;
+            return;
+        }
+
+        await view.History.RefreshIfDueAsync();
     }
 
     partial void OnSelectedChanged(DeviceRow? value)
     {
+        if (_refreshing)
+        {
+            return;
+        }
+
         if (value is null)
         {
             Detail = null;

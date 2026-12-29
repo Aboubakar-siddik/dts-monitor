@@ -330,4 +330,59 @@ public sealed class ViewModelTests : IDisposable
     [InlineData(120e9, 200e9)]
     public void L_echelle_verticale_s_arrondit_a_une_valeur_lisible(double peak, double expected) =>
         Assert.Equal(expected, HistoryViewModel.NiceCeiling(peak), 6);
+
+    [Fact]
+    public async Task L_actualisation_periodique_conserve_la_fiche_et_les_choix_de_l_historique()
+    {
+        var devices = new DevicesViewModel(_admin, _time);
+        await devices.RefreshAsync();
+        var detail = devices.Detail!;
+        var history = detail.History;
+        history.SelectedMetric = history.Metrics.Single(metric => metric.Metric == "volume.free");
+        history.SelectedPeriod = history.Periods.Single(period => period.Label == "7 jours");
+        await history.LoadAsync();
+        var requests = _admin.SeriesRequests.Count;
+        var rows = devices.Items.ToList();
+
+        _time.Advance(TimeSpan.FromSeconds(5));
+        await devices.RefreshAsync();
+
+        Assert.Same(detail, devices.Detail);
+        Assert.Same(history, devices.Detail!.History);
+        Assert.Equal("volume.free", history.SelectedMetric.Metric);
+        Assert.Equal("7 jours", history.SelectedPeriod.Label);
+        Assert.Equal(requests, _admin.SeriesRequests.Count);
+        Assert.Equal("i-1", devices.Selected!.InstallationId);
+        Assert.Same(rows[1], devices.Items[1]);
+
+        _time.Advance(HistoryViewModel.RefreshInterval);
+        await devices.RefreshAsync();
+
+        Assert.Equal(requests + 1, _admin.SeriesRequests.Count);
+        Assert.Equal(("a-i-1", "volume.free"), (_admin.SeriesRequests[^1].AssetId, _admin.SeriesRequests[^1].Metric));
+        Assert.Equal(Samples.Now.AddSeconds(5) + HistoryViewModel.RefreshInterval - TimeSpan.FromDays(7), _admin.SeriesRequests[^1].Start);
+    }
+
+    [Fact]
+    public async Task L_actualisation_met_a_jour_la_fiche_sur_place_et_suit_un_poste_supprime()
+    {
+        var devices = new DevicesViewModel(_admin, _time);
+        await devices.RefreshAsync();
+        var detail = devices.Detail!;
+        detail.RevocationReason = "motif en cours de saisie";
+        _admin.Installations[0] = _admin.Installations[0] with { AgentVersion = "0.4.13" };
+
+        await devices.RefreshAsync();
+
+        Assert.Same(detail, devices.Detail);
+        Assert.Contains(detail.Identity, line => line.Value == "0.4.13");
+        Assert.Equal("motif en cours de saisie", detail.RevocationReason);
+
+        _admin.Installations.RemoveAt(0);
+        await devices.RefreshAsync();
+
+        Assert.Single(devices.Items);
+        Assert.Equal("i-2", devices.Selected!.InstallationId);
+        Assert.Equal("i-2", devices.Detail!.InstallationId);
+    }
 }

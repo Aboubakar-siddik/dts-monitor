@@ -11,18 +11,33 @@ internal sealed record DetailLine(string Label, string Value);
 internal sealed partial class DeviceDetailViewModel : ObservableObject
 {
     private readonly IEdgeAdminClient _admin;
+    private readonly TimeProvider _time;
 
     public DeviceDetailViewModel(InstallationDetail detail, IEdgeAdminClient admin, TimeProvider time)
     {
+        ArgumentNullException.ThrowIfNull(detail);
         _admin = admin;
+        _time = time;
+        InstallationId = detail.Installation.InstallationId;
+        History = new HistoryViewModel(admin, detail.Installation.AssetId, time);
+        Update(detail);
+    }
+
+    /// <summary>
+    /// Met à jour la fiche sur place (actualisation périodique) : les choix de l'utilisateur (indicateur et période de
+    /// l'historique, motif de révocation en cours de saisie) sont conservés.
+    /// </summary>
+    public void Update(InstallationDetail detail)
+    {
+        ArgumentNullException.ThrowIfNull(detail);
         var item = detail.Installation;
-        var now = time.GetUtcNow();
-        InstallationId = item.InstallationId;
+        var now = _time.GetUtcNow();
         Title = $"{item.AssetNumber} — {item.AssetName}";
-        (StateLabel, Severity) = Formats.Device(item.State);
+        var (stateLabel, severity) = Formats.Device(item.State);
+        StateLabel = stateLabel;
+        Severity = severity;
         IsActive = item.Status == "active";
-        History = new HistoryViewModel(admin, item.AssetId, time);
-        Identity =
+        Identity = Keep(Identity,
         [
             new("Numéro de série", item.SerialNumber ?? "non transmis"),
             new("Groupe", item.GroupName),
@@ -31,16 +46,16 @@ internal sealed partial class DeviceDetailViewModel : ObservableObject
             new("Dernier signe de vie", Formats.Ago(item.LastSeenAt, now)),
             new("Dernier inventaire", Formats.Ago(item.LastInventoryAt, now)),
             new("Certificat valide jusqu'au", Formats.Date(item.CertificateExpiresAt)),
-        ];
-        Hardware = detail.Inventory?.Components.Select(component => new DetailLine(Formats.Component(component.Kind), Describe(component))).ToList() ?? [];
-        Network = detail.Inventory?.NetworkInterfaces
+        ]);
+        Hardware = Keep(Hardware, detail.Inventory?.Components.Select(component => new DetailLine(Formats.Component(component.Kind), Describe(component))).ToList() ?? []);
+        Network = Keep(Network, detail.Inventory?.NetworkInterfaces
             .Select(network => new DetailLine(network.Name, string.Join(" · ", new[] { network.Mac, string.Join(", ", network.Addresses) }.Where(part => !string.IsNullOrEmpty(part)))))
-            .ToList() ?? [];
-        Measurements = detail.LatestMeasurements
+            .ToList() ?? []);
+        Measurements = Keep(Measurements, detail.LatestMeasurements
             .Select(measurement => new DetailLine($"{Formats.Metric(measurement.Metric)} ({measurement.Component})", Formats.MeasurementValue(measurement)))
-            .ToList();
+            .ToList());
         var software = detail.Inventory?.Software ?? [];
-        Software = software.Select(entry => new DetailLine(entry.Name, entry.Version ?? string.Empty)).ToList();
+        Software = Keep(Software, software.Select(entry => new DetailLine(entry.Name, entry.Version ?? string.Empty)).ToList());
         SoftwareSummary = detail.Inventory is null
             ? "Inventaire pas encore reçu."
             : $"{software.Count(entry => entry.Kind == "software")} logiciel(s), {software.Count(entry => entry.Kind == "service")} service(s), {software.Count(entry => entry.Kind == "driver")} pilote(s) · relevé {Formats.Ago(detail.Inventory.ObservedAt, now)}";
@@ -51,25 +66,35 @@ internal sealed partial class DeviceDetailViewModel : ObservableObject
 
     public string InstallationId { get; }
 
-    public string Title { get; }
+    [ObservableProperty]
+    public partial string Title { get; private set; } = string.Empty;
 
-    public string StateLabel { get; }
+    [ObservableProperty]
+    public partial string StateLabel { get; private set; } = string.Empty;
 
-    public Severity Severity { get; }
+    [ObservableProperty]
+    public partial Severity Severity { get; private set; }
 
-    public bool IsActive { get; }
+    [ObservableProperty]
+    public partial bool IsActive { get; private set; }
 
-    public IReadOnlyList<DetailLine> Identity { get; }
+    [ObservableProperty]
+    public partial IReadOnlyList<DetailLine> Identity { get; private set; } = [];
 
-    public IReadOnlyList<DetailLine> Hardware { get; }
+    [ObservableProperty]
+    public partial IReadOnlyList<DetailLine> Hardware { get; private set; } = [];
 
-    public IReadOnlyList<DetailLine> Network { get; }
+    [ObservableProperty]
+    public partial IReadOnlyList<DetailLine> Network { get; private set; } = [];
 
-    public IReadOnlyList<DetailLine> Software { get; }
+    [ObservableProperty]
+    public partial IReadOnlyList<DetailLine> Software { get; private set; } = [];
 
-    public string SoftwareSummary { get; }
+    [ObservableProperty]
+    public partial string SoftwareSummary { get; private set; } = string.Empty;
 
-    public IReadOnlyList<DetailLine> Measurements { get; }
+    [ObservableProperty]
+    public partial IReadOnlyList<DetailLine> Measurements { get; private set; } = [];
 
     /// <summary>Courbes historiques du poste.</summary>
     public HistoryViewModel History { get; }
@@ -111,6 +136,10 @@ internal sealed partial class DeviceDetailViewModel : ObservableObject
             Message = failure.Message;
         }
     }
+
+    /// <summary>Garde la liste affichée si son contenu n'a pas changé (pas de redessin inutile).</summary>
+    private static IReadOnlyList<DetailLine> Keep(IReadOnlyList<DetailLine> current, IReadOnlyList<DetailLine> next) =>
+        current.SequenceEqual(next) ? current : next;
 
     private static string Describe(ComponentItem component)
     {

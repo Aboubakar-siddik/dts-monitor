@@ -1,6 +1,6 @@
 # PC Sentinel · 5.3 — Note de tâche : historique des mesures
 
-**Date :** 28/12/2026 · **Conception :** `PC-Sentinel-5.3-Plan-phase-5-et-conception-historique.md` · **ADR :** 0013 · **Version :** serveur 0.5.1
+**Date :** 28/12/2026 · **Conception :** `PC-Sentinel-5.3-Plan-phase-5-et-conception-historique.md` · **ADR :** 0013 · **Version :** serveur 0.5.1, puis 0.5.2 (correctif du gestionnaire)
 
 ## Réalisé
 
@@ -25,8 +25,14 @@
 
 - Paramètres SQL sans type dans le calcul des attendus (`numeric / text`) : conversion explicite ajoutée.
 
+## Essai réel (29/12/2026) et correctif 0.5.2
+
+- Mise à jour 0.5.0 → 0.5.1 sur le serveur installé : migration 0002 appliquée, courbes affichées pour PCS-PC-0002 (capture de la fiche).
+- Défaut signalé : l'écran Postes se reconstruisait toutes les 5 secondes, ce qui recréait la fiche (retour à « Processeur / 24 heures », liste déroulante refermée, clignotement).
+- Correction : liste et fiche mises à jour sur place (sélection, choix de l'historique et saisie en cours conservés) ; courbes relues au plus une fois par minute. Deux tests reproduisent le défaut. Suite complète : .NET 487 (485 réussis, 2 ignorés), Vitest 58.
+- `PcSentinel-Server-0.5.2-x64.msi` : à installer par-dessus la 0.5.1 pour vérification.
+
 ## Limites et points ouverts
 
 - La courbe sur 30 jours affiche des moyennes journalières (30 points) ; « Personnalisé » n'est pas encore proposé (tableau de bord Web, phase 6).
 - Le maximum affiché au-delà de 24 h est la plus haute moyenne horaire ou journalière, pas le pic instantané (non exposé par le contrat).
-- Essai réel de la mise à jour 0.5.0 → 0.5.1 sur la base installée (migration 0002 sur des données réelles) : à faire.
