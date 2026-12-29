@@ -34,6 +34,21 @@ public sealed class JobSchedulerTests
     }
 
     [Fact]
+    public async Task Une_execution_immediate_peut_etre_demandee_sans_doubler_une_execution_en_cours()
+    {
+        var job = TestJob.Every("heartbeat", 30);
+        var scheduler = Create(null, job);
+
+        Assert.True(scheduler.RequestRun("heartbeat"));
+        Assert.False(scheduler.RequestRun("inconnu"));
+        Assert.Equal(TimeSpan.FromSeconds(30), scheduler.Tick(_stop));
+        await scheduler.WhenIdleAsync();
+
+        Assert.Equal(1, job.Executions);
+        Assert.Equal(TimeSpan.FromSeconds(30), Status(scheduler, "heartbeat").NextRunIn);
+    }
+
+    [Fact]
     public void Rien_ne_s_execute_avant_la_premiere_echeance()
     {
         var job = TestJob.Every("samples", 60);

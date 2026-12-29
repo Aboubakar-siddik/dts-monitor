@@ -66,6 +66,7 @@ internal sealed class AgentSessionFactory(
             TimeSpan.FromSeconds(30));
 
         IScheduledJob Gate(IScheduledJob job) => new ActiveInstallationGate(job, identity);
+        var heartbeat = new HeartbeatJob(client, outbox, policy, policyStore, timeProvider, AgentOptions.Version, TimeSpan.FromSeconds(30), identity);
 
         IScheduledJob[] jobs =
         [
@@ -74,9 +75,9 @@ internal sealed class AgentSessionFactory(
             Gate(new MeasurementJob("volumes", volumeCollectors, outbox, CollectionIntervals.Volumes, TimeSpan.FromSeconds(30), recent)),
             Gate(new InventoryJob(inventory, new SqliteInventoryStateStore(database, installation.Id), outbox, policy, timeProvider, TimeSpan.FromMinutes(3))),
             Gate(new DeliveryJob(outbox, client, RetryPolicy.CreateDefault(Random.Shared.NextDouble), timeProvider, TimeSpan.FromMinutes(2), identity)),
-            Gate(new HeartbeatJob(client, outbox, policy, policyStore, timeProvider, AgentOptions.Version, TimeSpan.FromSeconds(30), identity)),
+            Gate(heartbeat),
         ];
 
-        return new AgentSession(jobs, installation.Id, [http]);
+        return new AgentSession(jobs, installation.Id, [http], heartbeat);
     }
 }

@@ -8,6 +8,7 @@
   "renewed-certificate.json": "RenewedCertificate",
   "collection-policy.json": "CollectionPolicy",
   "heartbeat.json": "Heartbeat",
+  "heartbeat-suspend.json": "Heartbeat",
   "contact.json": "Contact",
   "policy-result.json": "ApplicationResult",
   "receipt.json": "Receipt",

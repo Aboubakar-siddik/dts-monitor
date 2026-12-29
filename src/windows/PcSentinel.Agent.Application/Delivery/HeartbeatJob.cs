@@ -67,6 +67,33 @@ public sealed class HeartbeatJob : IScheduledJob
         return policy.Heartbeat;
     }
 
+    /// <summary>
+    /// Envoie immédiatement un dernier signe de vie annonçant la veille ou l'arrêt du poste (ADR 0014, P2), hors
+    /// planification et sans lecture de politique. Rien n'est envoyé avant l'enrôlement ou après une révocation.
+    /// </summary>
+    /// <param name="powerEvent">Événement annoncé.</param>
+    /// <param name="cancellationToken">Annulation (délai très court imposé par Windows).</param>
+    /// <returns><see langword="true"/> si le serveur a confirmé la réception.</returns>
+    public async Task<bool> AnnounceAsync(PowerEventName powerEvent, CancellationToken cancellationToken)
+    {
+        var current = _policy.Current;
+        if (current.IsLocalDefault || _identity?.Current is { Status: not Domain.Identity.InstallationStatus.Active })
+        {
+            return false;
+        }
+
+        var heartbeat = new HeartbeatDto
+        {
+            SentAt = _timeProvider.GetUtcNow().ToUniversalTime(),
+            AgentVersion = _agentVersion,
+            PolicyRevision = current.Revision,
+            QueueDepth = await _outbox.CountPendingAsync(cancellationToken).ConfigureAwait(false),
+            PowerEvent = powerEvent,
+        };
+        var contact = await _client.RecordContactAsync(heartbeat, cancellationToken).ConfigureAwait(false);
+        return contact.Value is not null;
+    }
+
     /// <inheritdoc />
     public async Task<JobRunReport> ExecuteAsync(CancellationToken cancellationToken)
     {

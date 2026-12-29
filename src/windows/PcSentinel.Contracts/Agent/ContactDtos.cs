@@ -14,6 +14,9 @@ public sealed record HeartbeatDto
 
     /// <summary>Nombre de lots en attente dans la file locale.</summary>
     public required int QueueDepth { get; init; }
+
+    /// <summary>Veille ou arrêt annoncés (contrat 0.5.0) ; absent en fonctionnement normal.</summary>
+    public PowerEventName? PowerEvent { get; init; }
 }
 
 /// <summary>Réponse au signe de vie (schéma <c>Contact</c>).</summary>

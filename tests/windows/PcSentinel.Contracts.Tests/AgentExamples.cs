@@ -60,6 +60,7 @@ internal static class AgentExamples
         }),
         ("collection-policy.json", "CollectionPolicy", Policy),
         ("heartbeat.json", "Heartbeat", new HeartbeatDto { SentAt = Moment, AgentVersion = "0.1.0", PolicyRevision = 3, QueueDepth = 12 }),
+        ("heartbeat-suspend.json", "Heartbeat", new HeartbeatDto { SentAt = Moment, AgentVersion = "0.4.13", PolicyRevision = 3, QueueDepth = 0, PowerEvent = PowerEventName.Suspend }),
         ("contact.json", "Contact", new ContactDto { ReceivedAt = Moment.AddMilliseconds(250), PolicyRevision = 3 }),
         ("policy-result.json", "ApplicationResult", new ApplicationResultDto { Revision = 4, Status = PolicyApplicationStatus.Rejected, Code = "INTERVAL_OUT_OF_BOUNDS" }),
         ("receipt.json", "Receipt", new ReceiptDto { Id = Guid.Parse("5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b"), Revision = 1, RecordedAt = Moment }),

@@ -30,6 +30,16 @@ public enum MetricName
     [JsonStringEnumMemberName("temperature")] Temperature,
 }
 
+/// <summary>Événement d'alimentation annoncé dans le dernier signe de vie (contrat 0.5.0, ADR 0014).</summary>
+public enum PowerEventName
+{
+    /// <summary>suspend : mise en veille.</summary>
+    [JsonStringEnumMemberName("suspend")] Suspend,
+
+    /// <summary>shutdown : arrêt du poste.</summary>
+    [JsonStringEnumMemberName("shutdown")] Shutdown,
+}
+
 /// <summary>Unités du contrat.</summary>
 public enum UnitName
 {

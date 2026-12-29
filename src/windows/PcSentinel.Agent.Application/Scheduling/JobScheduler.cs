@@ -196,6 +196,36 @@ public sealed class JobScheduler : IDisposable
         }
     }
 
+    /// <summary>
+    /// Avance l'échéance d'un travail à l'instant présent et réveille le planificateur (par exemple le signe de vie à la
+    /// sortie de veille). Une exécution en cours n'est pas doublée : l'échéance est alors simplement ignorée.
+    /// </summary>
+    /// <param name="jobName">Nom du travail.</param>
+    /// <returns><see langword="true"/> si le travail existe dans cette session.</returns>
+    public bool RequestRun(string jobName)
+    {
+        TaskCompletionSource wake;
+        lock (_gate)
+        {
+            var slot = _slots.FirstOrDefault(candidate => string.Equals(candidate.Job.Name, jobName, StringComparison.Ordinal));
+            if (slot is null)
+            {
+                return false;
+            }
+
+            var now = Now;
+            if (slot.NextDue > now)
+            {
+                slot.NextDue = now;
+            }
+
+            wake = _wake;
+        }
+
+        wake.TrySetResult();
+        return true;
+    }
+
     /// <summary>Attend la fin des exécutions en cours.</summary>
     /// <returns>Tâche terminée lorsque plus aucun travail ne s'exécute.</returns>
     public Task WhenIdleAsync()

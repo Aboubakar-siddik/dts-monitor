@@ -35,6 +35,38 @@ public sealed class HeartbeatJobTests
     }
 
     [Fact]
+    public async Task L_annonce_de_veille_ou_d_arret_part_immediatement_sans_lecture_de_politique()
+    {
+        _client.OnContact = heartbeat => new(new ContactDto { ReceivedAt = heartbeat.SentAt, PolicyRevision = 9 }, null);
+        var job = Job(Enrolled());
+
+        Assert.True(await job.AnnounceAsync(PowerEventName.Suspend, _cancellation));
+        Assert.True(await job.AnnounceAsync(PowerEventName.Shutdown, _cancellation));
+
+        Assert.Equal([PowerEventName.Suspend, PowerEventName.Shutdown], _client.Heartbeats.Select(heartbeat => heartbeat.PowerEvent));
+        Assert.Equal(0, _client.PolicyReads);
+    }
+
+    [Fact]
+    public async Task Aucune_annonce_avant_l_enrolement_ni_si_le_serveur_ne_confirme_pas()
+    {
+        Assert.False(await Job(new CollectionPolicyHolder()).AnnounceAsync(PowerEventName.Suspend, _cancellation));
+        Assert.Empty(_client.Heartbeats);
+
+        _client.OnContact = _ => new(null, new TransportFailure(TransportFailureKind.NotFound, 404));
+        Assert.False(await Job(Enrolled()).AnnounceAsync(PowerEventName.Suspend, _cancellation));
+        Assert.Single(_client.Heartbeats);
+    }
+
+    [Fact]
+    public async Task Le_signe_de_vie_ordinaire_n_annonce_aucun_evenement()
+    {
+        await Job(Enrolled()).ExecuteAsync(_cancellation);
+
+        Assert.Null(Assert.Single(_client.Heartbeats).PowerEvent);
+    }
+
+    [Fact]
     public async Task Le_signe_de_vie_annonce_la_revision_et_la_profondeur_de_file()
     {
         _outbox.Add(7);

@@ -1,6 +1,8 @@
+using PcSentinel.Agent.Application.Delivery;
 using PcSentinel.Agent.Application.Enrollment;
 using PcSentinel.Agent.Application.Scheduling;
 using PcSentinel.Agent.Domain.Identity;
+using PcSentinel.Contracts.Agent;
 
 namespace PcSentinel.Agent.Application.Hosting;
 
@@ -8,7 +10,8 @@ namespace PcSentinel.Agent.Application.Hosting;
 /// <param name="Jobs">Travaux à planifier (au moins un).</param>
 /// <param name="StaggerSeed">Graine d'étalement : identifiant de l'installation.</param>
 /// <param name="Resources">Ressources libérées en fin de session (clients HTTPS, certificats).</param>
-public sealed record AgentSession(IReadOnlyList<IScheduledJob> Jobs, Guid StaggerSeed, IReadOnlyList<IDisposable> Resources);
+/// <param name="Heartbeat">Signe de vie de la session, utilisé pour annoncer la veille ou l'arrêt du poste.</param>
+public sealed record AgentSession(IReadOnlyList<IScheduledJob> Jobs, Guid StaggerSeed, IReadOnlyList<IDisposable> Resources, HeartbeatJob? Heartbeat = null);
 
 /// <summary>Construit les travaux correspondant à l'installation courante.</summary>
 public interface IAgentSessionFactory
@@ -32,6 +35,7 @@ public sealed class AgentSupervisor
     private readonly IAgentSessionFactory _factory;
     private readonly TimeProvider _timeProvider;
     private JobScheduler? _current;
+    private AgentSession? _session;
     private int _sessions;
 
     /// <summary>Crée le superviseur.</summary>
@@ -57,6 +61,17 @@ public sealed class AgentSupervisor
     /// <summary>Nombre de sessions démarrées depuis le lancement.</summary>
     public int SessionsStarted => Volatile.Read(ref _sessions);
 
+    /// <summary>Annonce la veille ou l'arrêt du poste au serveur (ADR 0014, P2) ; sans session active, rien n'est envoyé.</summary>
+    /// <param name="powerEvent">Événement annoncé.</param>
+    /// <param name="cancellationToken">Annulation (délai imposé par Windows).</param>
+    /// <returns><see langword="true"/> si le serveur a confirmé la réception.</returns>
+    public Task<bool> AnnouncePowerEventAsync(PowerEventName powerEvent, CancellationToken cancellationToken) =>
+        Volatile.Read(ref _session)?.Heartbeat?.AnnounceAsync(powerEvent, cancellationToken) ?? Task.FromResult(false);
+
+    /// <summary>Demande un signe de vie immédiat (sortie de veille).</summary>
+    /// <returns><see langword="true"/> si une session planifie un signe de vie.</returns>
+    public bool RequestHeartbeat() => CurrentScheduler?.RequestRun(HeartbeatJob.JobName) ?? false;
+
     /// <summary>Exécute les sessions successives jusqu'à l'arrêt du service.</summary>
     /// <param name="stoppingToken">Arrêt du service.</param>
     /// <returns>Tâche de fond.</returns>
@@ -81,6 +96,7 @@ public sealed class AgentSupervisor
             try
             {
                 Volatile.Write(ref _current, scheduler);
+                Volatile.Write(ref _session, session);
                 Interlocked.Increment(ref _sessions);
                 OnIdentityChanged(this, EventArgs.Empty);
                 await scheduler.RunAsync(sessionEnd.Token).ConfigureAwait(false);
@@ -89,6 +105,7 @@ public sealed class AgentSupervisor
             {
                 _identity.Changed -= OnIdentityChanged;
                 Volatile.Write(ref _current, null);
+                Volatile.Write(ref _session, null);
                 foreach (var resource in session.Resources)
                 {
                     resource.Dispose();
