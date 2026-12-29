@@ -1178,6 +1178,11 @@ export interface components {
             agentVersion: string;
             policyRevision: number;
             queueDepth: number;
+            /**
+             * @description Dernier signe de vie envoyé au moment de la mise en veille ou de l'arrêt du poste (ADR 0014, P2) ; absent en fonctionnement normal.
+             * @enum {string}
+             */
+            powerEvent?: "suspend" | "shutdown";
         };
         Contact: {
             /** Format: date-time */
@@ -1283,7 +1288,7 @@ export interface components {
             groupId?: string;
             revision: number;
             /** @enum {string} */
-            agent: "notEnrolled" | "online" | "delayed" | "offline" | "revoked" | "unknown";
+            agent: "notEnrolled" | "online" | "delayed" | "offline" | "suspended" | "shutdown" | "revoked" | "unknown";
             /** @enum {string} */
             health: "normal" | "warning" | "critical" | "unknown";
             /** Format: date-time */
@@ -1347,7 +1352,8 @@ export interface components {
             id: string;
             /** Format: uuid */
             assetId: string;
-            category: string;
+            /** @enum {string} */
+            category: "cpu" | "memory" | "disk" | "smart" | "temperature" | "service" | "network" | "contact";
             /** @enum {string} */
             state: "open" | "acknowledged" | "resolved" | "closed";
             /** @enum {string} */
@@ -1359,6 +1365,13 @@ export interface components {
             assigneeId?: string;
             /** Format: date-time */
             closedAt?: string;
+            ruleCode?: string;
+            ruleVersion?: number;
+            component?: string;
+            /** Format: date-time */
+            acknowledgedAt?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
         };
         Transition: {
             /** @enum {string} */
@@ -1380,6 +1393,9 @@ export interface components {
             recoveryThreshold: number;
             holdSeconds: number;
             recoverySeconds: number;
+            /** @enum {string} */
+            severity?: "warning" | "critical";
+            minimumCoverage?: number;
         };
         MaintenanceWindow: {
             /** Format: date-time */
@@ -1774,6 +1790,61 @@ export interface components {
         RenewedCertificate: {
             /** @description Nouveau certificat au format PEM, suivi de la chaîne de l’autorité émettrice. */
             certificate: string;
+        };
+        /** @description Règle d'alerte versionnée (ADR 0014, P3 et P4). Une modification crée une nouvelle version ; un incident garde la version qui l'a ouvert. */
+        Rule: {
+            code: string;
+            version: number;
+            /** @enum {string} */
+            kind: "measurement" | "smart" | "contact";
+            /** @enum {string} */
+            category: "cpu" | "memory" | "disk" | "smart" | "temperature" | "service" | "network" | "contact";
+            name: string;
+            /** @enum {string} */
+            severity: "warning" | "critical";
+            enabled: boolean;
+            /** @enum {string} */
+            metric?: "cpu.usage" | "memory.used" | "volume.free" | "temperature";
+            /** @enum {string} */
+            unit?: "percent" | "celsius";
+            /** @enum {string} */
+            direction?: "above" | "below";
+            openThreshold?: number;
+            recoveryThreshold?: number;
+            holdSeconds: number;
+            recoverySeconds?: number;
+            minimumCoverage?: number;
+            /** Format: date-time */
+            updatedAt: string;
+        } & unknown;
+        RuleList: {
+            items: components["schemas"]["Rule"][];
+        };
+        /** @description Modification d'une règle : crée la version suivante si expectedVersion est la version active. */
+        RuleUpdate: {
+            expectedVersion: number;
+            enabled: boolean;
+            /** @enum {string} */
+            severity: "warning" | "critical";
+            openThreshold?: number;
+            recoveryThreshold?: number;
+            holdSeconds: number;
+            recoverySeconds?: number;
+            minimumCoverage?: number;
+        };
+        IncidentTransition: {
+            revision: number;
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            state: "open" | "acknowledged" | "resolved" | "closed";
+            /** @enum {string} */
+            actor: "server" | "localAdministrator" | "user";
+            comment?: string;
+        };
+        IncidentDetail: {
+            incident: components["schemas"]["Incident"];
+            transitions: components["schemas"]["IncidentTransition"][];
         };
     };
     responses: {
@@ -3170,7 +3241,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Incident"];
+                    "application/json": components["schemas"]["IncidentDetail"];
                 };
             };
             400: components["responses"]["Error400"];

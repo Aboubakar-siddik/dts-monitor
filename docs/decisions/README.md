@@ -15,3 +15,4 @@
 | 0011 | [E5 / S1–S3 · Serveur local minimal](0011-serveur-local-minimal.md) | Acceptée |
 | 0012 | [G1–G9 · Gestionnaire graphique et installateur du serveur](0012-gestionnaire-installateur-serveur.md) | Acceptée |
 | 0013 | [H1–H5 / S4 · Historique des mesures du serveur local](0013-historique-des-mesures.md) | Acceptée |
+| 0014 | [P1–P7 · Présence, veille et alertes (contrat 0.5.0)](0014-presence-et-alertes.md) | Acceptée |

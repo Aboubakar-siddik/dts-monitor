@@ -89,7 +89,7 @@ describe.skipIf(!databaseConfigured)('historique : migration 0002 et partitions'
       );
 
       const report = await migrate(environment.config.database, defaultMigrationsDirectory());
-      expect(report.applied).toEqual(['0002_historique_mesures']);
+      expect(report.applied).toEqual(['0002_historique_mesures', '0003_presence_alertes']);
       const partitioned = await ownerQuery<{ relname: string }>(
         environment.config,
         `SELECT c.relname FROM pg_partitioned_table t

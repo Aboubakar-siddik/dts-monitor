@@ -9,5 +9,5 @@ public static class ContractInfo
     /// Version du contrat OpenAPI de référence (<c>contracts/openapi/pc-sentinel.openapi.json</c>).
     /// Un test vérifie que cette valeur reste identique à celle du fichier.
     /// </summary>
-    public const string Version = "0.4.0";
+    public const string Version = "0.5.0";
 }

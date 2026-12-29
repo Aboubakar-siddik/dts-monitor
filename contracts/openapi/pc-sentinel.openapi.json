@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "PC Sentinel — contrats Edge et Cloud",
-    "version": "0.4.0",
-    "description": "Revue 2.12, complétée en 4.4 (C1, C2). Contrats métier pour validation, hôtes fictifs. L’identité humaine et la gestion des certificats relèvent de services distincts à qualifier. Aucune fonctionnalité n’est déployée.",
+    "version": "0.5.0",
+    "description": "Revue 2.12, complétée en 4.4 (C1, C2). Contrats métier pour validation, hôtes fictifs. L’identité humaine et la gestion des certificats relèvent de services distincts à qualifier. Aucune fonctionnalité n’est déployée. Contrat 0.5.0 (lot 5.4, ADR 0014) : annonce de veille ou d'arrêt dans le signe de vie, règles d'alerte lisibles et modifiables, incidents détaillés.",
     "x-design-decisions": {
       "A": "Révision atomique et ETag fort pour les versions modifiables des sites, groupes et organisations.",
       "B1": "Registre des invitations de rattachement distinct de celui des invitations d’agents.",
@@ -3355,7 +3355,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Incident"
+                  "$ref": "#/components/schemas/IncidentDetail"
                 }
               }
             },
@@ -6585,6 +6585,14 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 2147483647
+          },
+          "powerEvent": {
+            "type": "string",
+            "enum": [
+              "suspend",
+              "shutdown"
+            ],
+            "description": "Dernier signe de vie envoyé au moment de la mise en veille ou de l'arrêt du poste (ADR 0014, P2) ; absent en fonctionnement normal."
           }
         },
         "required": [
@@ -7246,6 +7254,8 @@
               "online",
               "delayed",
               "offline",
+              "suspended",
+              "shutdown",
               "revoked",
               "unknown"
             ]
@@ -7480,8 +7490,16 @@
           },
           "category": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "enum": [
+              "cpu",
+              "memory",
+              "disk",
+              "smart",
+              "temperature",
+              "service",
+              "network",
+              "contact"
+            ]
           },
           "state": {
             "type": "string",
@@ -7514,6 +7532,30 @@
             "format": "uuid"
           },
           "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "ruleCode": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9.]{2,63}$"
+          },
+          "ruleVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "component": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "acknowledgedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "resolvedAt": {
             "type": "string",
             "format": "date-time",
             "pattern": "Z$"
@@ -7624,6 +7666,18 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 86400
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "warning",
+              "critical"
+            ]
+          },
+          "minimumCoverage": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1
           }
         },
         "required": [
@@ -9431,6 +9485,271 @@
         },
         "required": [
           "certificate"
+        ]
+      },
+      "Rule": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Règle d'alerte versionnée (ADR 0014, P3 et P4). Une modification crée une nouvelle version ; un incident garde la version qui l'a ouvert.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9.]{2,63}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "measurement",
+              "smart",
+              "contact"
+            ]
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "cpu",
+              "memory",
+              "disk",
+              "smart",
+              "temperature",
+              "service",
+              "network",
+              "contact"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "warning",
+              "critical"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "cpu.usage",
+              "memory.used",
+              "volume.free",
+              "temperature"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "celsius"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "above",
+              "below"
+            ]
+          },
+          "openThreshold": {
+            "type": "number"
+          },
+          "recoveryThreshold": {
+            "type": "number"
+          },
+          "holdSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "recoverySeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "minimumCoverage": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          }
+        },
+        "required": [
+          "code",
+          "version",
+          "kind",
+          "category",
+          "name",
+          "severity",
+          "enabled",
+          "holdSeconds",
+          "updatedAt"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "measurement"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "metric",
+                "unit",
+                "direction",
+                "openThreshold",
+                "recoveryThreshold",
+                "recoverySeconds",
+                "minimumCoverage"
+              ]
+            }
+          }
+        ]
+      },
+      "RuleList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "minItems": 0,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "RuleUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "Modification d'une règle : crée la version suivante si expectedVersion est la version active.",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "warning",
+              "critical"
+            ]
+          },
+          "openThreshold": {
+            "type": "number"
+          },
+          "recoveryThreshold": {
+            "type": "number"
+          },
+          "holdSeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "recoverySeconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 86400
+          },
+          "minimumCoverage": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "enabled",
+          "severity",
+          "holdSeconds"
+        ]
+      },
+      "IncidentTransition": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "acknowledged",
+              "resolved",
+              "closed"
+            ]
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "server",
+              "localAdministrator",
+              "user"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "revision",
+          "at",
+          "state",
+          "actor"
+        ]
+      },
+      "IncidentDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "incident": {
+            "$ref": "#/components/schemas/Incident"
+          },
+          "transitions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncidentTransition"
+            },
+            "minItems": 1,
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "incident",
+          "transitions"
         ]
       }
     },
