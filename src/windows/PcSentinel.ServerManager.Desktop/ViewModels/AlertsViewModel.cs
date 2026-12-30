@@ -16,7 +16,11 @@ internal sealed record IncidentRow(
     string State,
     string StateLabel,
     string Since,
-    long Revision);
+    long Revision)
+{
+    /// <summary>Libellé de la liste : règle, suivie du composant quand il désigne une partie du poste (« C: », « S1 »).</summary>
+    public string Title => Formats.IncidentComponent(Component) is { Length: > 0 } part ? $"{Rule} — {part}" : Rule;
+}
 
 /// <summary>Ligne de l'historique d'un incident.</summary>
 internal sealed record TransitionRow(string When, string StateLabel, string Actor, string Comment);
@@ -40,7 +44,33 @@ internal sealed partial class AlertsViewModel(IEdgeAdminClient admin, TimeProvid
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AcknowledgeCommand), nameof(CloseCommand), nameof(ReopenCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowAcknowledge), nameof(ShowClose), nameof(ShowReopen), nameof(StateHint))]
     public partial IncidentRow? Selected { get; set; }
+
+    /// <summary>Seules les actions possibles dans l'état courant sont affichées (pas de bouton grisé ambigu).</summary>
+    public bool ShowAcknowledge => CanAcknowledge();
+
+    public bool ShowClose => CanClose();
+
+    public bool ShowReopen => CanReopen();
+
+    /// <summary>Explication de l'état courant et de ce qu'il reste à faire.</summary>
+    public string StateHint => Selected?.State switch
+    {
+        "open" => "Incident ouvert : prenez-le en charge pour indiquer qu'il est suivi, ou clôturez-le.",
+        "acknowledged" => "Incident pris en charge. Il reste actif tant que la mesure dépasse le seuil ; le serveur le passera « Rétabli » au retour à la normale. Vous pouvez aussi le clôturer.",
+        "resolved" => "Incident rétabli : la mesure est revenue dans les seuils. Il sera clos automatiquement après 24 heures ; vous pouvez le clôturer ou le rouvrir dès maintenant.",
+        "closed" => "Incident clos. Rouvrez-le si le problème n'est pas réglé.",
+        _ => string.Empty,
+    };
+
+    /// <summary>Résultat de la dernière décision, affiché sous les boutons et conservé par l'actualisation périodique.</summary>
+    [ObservableProperty]
+    public partial string ActionResult { get; private set; } = string.Empty;
+
+    /// <summary>Une décision est en cours d'envoi au serveur.</summary>
+    [ObservableProperty]
+    public partial bool Busy { get; private set; }
 
     [ObservableProperty]
     public partial IReadOnlyList<TransitionRow> Transitions { get; private set; } = [];
@@ -68,6 +98,7 @@ internal sealed partial class AlertsViewModel(IEdgeAdminClient admin, TimeProvid
         }
 
         Comment = string.Empty;
+        ActionResult = string.Empty;
         _ = LoadDetailAsync(value);
     }
 
@@ -243,16 +274,19 @@ internal sealed partial class AlertsViewModel(IEdgeAdminClient admin, TimeProvid
             return;
         }
 
-        string result;
+        Busy = true;
+        ActionResult = "Envoi de la décision au serveur…";
+        string? result = null;
+        string? failureText = null;
         try
         {
             await admin.ChangeIncidentAsync(row.Id, row.Revision, action, Comment, CancellationToken.None);
             Comment = string.Empty;
-            result = done;
+            result = $"{done} ({Formats.DateTime(time.GetUtcNow())})";
         }
         catch (EdgeAdminException failure)
         {
-            result = failure.Code switch
+            failureText = failure.Code switch
             {
                 "PRECONDITION_FAILED" => "L'incident a changé entre-temps (décision du serveur ou d'une autre console) : vérifiez son état puis recommencez.",
                 "INCIDENT_DUPLICATE" => "Impossible de rouvrir : un autre incident est déjà actif pour ce poste, cette règle et ce composant.",
@@ -260,7 +294,16 @@ internal sealed partial class AlertsViewModel(IEdgeAdminClient admin, TimeProvid
             };
         }
 
+        finally
+        {
+            Busy = false;
+        }
+
         await RefreshAsync();
-        Message = result;
+        ActionResult = result ?? string.Empty;
+        if (failureText is not null)
+        {
+            Message = failureText;
+        }
     }
 }

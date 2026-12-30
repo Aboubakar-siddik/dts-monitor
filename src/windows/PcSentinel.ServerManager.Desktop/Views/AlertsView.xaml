@@ -39,7 +39,7 @@
                                      Fill="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
                             <StackPanel Grid.Column="1">
                                 <TextBlock FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap">
-                                    <Run Text="{Binding Rule, Mode=OneWay}" /><Run Text=" — " /><Run Text="{Binding Component, Mode=OneWay}" />
+                                    <Run Text="{Binding Title, Mode=OneWay}" />
                                 </TextBlock>
                                 <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap">
                                     <Run Text="{Binding Device, Mode=OneWay}" /><Run Text=" · ouvert " /><Run Text="{Binding Since, Mode=OneWay}" />
@@ -70,12 +70,18 @@
                         <TextBox Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" MaxLength="500"
                                  TextWrapping="Wrap" AcceptsReturn="True" MinHeight="54" />
                         <WrapPanel>
-                            <Button Content="Prendre en charge" Style="{StaticResource PrimaryButton}" Command="{Binding AcknowledgeCommand}" Margin="0,0,8,8" />
-                            <Button Content="Clôturer" Style="{StaticResource SecondaryButton}" Command="{Binding CloseCommand}" Margin="0,0,8,8" />
-                            <Button Content="Rouvrir" Style="{StaticResource SecondaryButton}" Command="{Binding ReopenCommand}" Margin="0,0,8,8" />
+                            <Button Content="Prendre en charge" Style="{StaticResource PrimaryButton}" Command="{Binding AcknowledgeCommand}" Margin="0,0,8,8"
+                                    Visibility="{Binding ShowAcknowledge, Converter={StaticResource EmptyToCollapsed}}" />
+                            <Button Content="Clôturer" Style="{StaticResource SecondaryButton}" Command="{Binding CloseCommand}" Margin="0,0,8,8"
+                                    Visibility="{Binding ShowClose, Converter={StaticResource EmptyToCollapsed}}" />
+                            <Button Content="Rouvrir" Style="{StaticResource SecondaryButton}" Command="{Binding ReopenCommand}" Margin="0,0,8,8"
+                                    Visibility="{Binding ShowReopen, Converter={StaticResource EmptyToCollapsed}}" />
                         </WrapPanel>
-                        <TextBlock Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap"
-                                   Text="La prise en charge ne vaut pas résolution : le serveur constate lui-même le retour à la normale. Un incident rétabli est clos automatiquement après 24 heures." />
+                        <Border Background="#E6F4EA" CornerRadius="6" Padding="10,6" Margin="0,0,0,8"
+                                Visibility="{Binding ActionResult, Converter={StaticResource EmptyToCollapsed}}">
+                            <TextBlock Text="{Binding ActionResult}" Foreground="#1A7F37" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        </Border>
+                        <TextBlock Text="{Binding StateHint}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}">

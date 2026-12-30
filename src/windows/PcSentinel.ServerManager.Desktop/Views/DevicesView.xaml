@@ -72,10 +72,12 @@
             <StackPanel>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <DockPanel>
+                        <DockPanel LastChildFill="True">
                             <TextBlock DockPanel.Dock="Right" Text="{Binding StateLabel}" FontWeight="SemiBold"
+                                       Margin="16,4,0,0" VerticalAlignment="Top" TextWrapping="NoWrap"
                                        Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
-                            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" FontSize="17" />
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" FontSize="17"
+                                       TextWrapping="Wrap" />
                         </DockPanel>
                         <ContentPresenter Content="{Binding Identity}" ContentTemplate="{StaticResource Lines}" />
                     </StackPanel>

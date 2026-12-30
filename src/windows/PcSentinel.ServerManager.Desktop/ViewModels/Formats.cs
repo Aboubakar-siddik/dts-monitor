@@ -80,6 +80,10 @@ internal static class Formats
         _ => state,
     };
 
+    /// <summary>Composant d'un incident lisible ; vide quand l'incident concerne le poste entier (« system », « agent »).</summary>
+    public static string IncidentComponent(string component) =>
+        component is "system" or "agent" or "" ? string.Empty : component;
+
     public static string Actor(string actor) => actor switch
     {
         "server" => "Serveur",

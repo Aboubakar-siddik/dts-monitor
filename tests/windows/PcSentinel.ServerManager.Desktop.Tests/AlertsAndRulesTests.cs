@@ -19,6 +19,7 @@ public sealed class AlertsAndRulesTests
         Assert.Equal(["inc-1", "inc-2", "inc-3"], alerts.Items.Select(row => row.Id));
         var first = alerts.Items[0];
         Assert.Equal(("PCS-PC-0001 · PC-COMPTA-01", "Processeur surchargé", "system", "Alerte", "Ouvert", "il y a 12 min"), (first.Device, first.Rule, first.Component, first.SeverityLabel, first.StateLabel, first.Since));
+        Assert.Equal("Processeur surchargé", first.Title);
         Assert.Equal(Severity.Neutral, alerts.Items[2].Severity);
         Assert.Equal(2, alerts.ActiveCount);
         Assert.Equal("2 incident(s) actif(s) · 3 affiché(s)", alerts.Summary);
@@ -40,18 +41,29 @@ public sealed class AlertsAndRulesTests
         Assert.True(alerts.AcknowledgeCommand.CanExecute(null));
         Assert.True(alerts.CloseCommand.CanExecute(null));
         Assert.False(alerts.ReopenCommand.CanExecute(null));
+        Assert.Equal((true, true, false), (alerts.ShowAcknowledge, alerts.ShowClose, alerts.ShowReopen));
+        Assert.StartsWith("Incident ouvert", alerts.StateHint, StringComparison.Ordinal);
 
         alerts.Comment = "Mise à jour Windows en cours";
         await alerts.AcknowledgeCommand.ExecuteAsync(null);
 
         Assert.Equal(("inc-1", 1L, "acknowledge", "Mise à jour Windows en cours"), _admin.Decisions[0]);
-        Assert.Equal("Incident pris en charge.", alerts.Message);
+        Assert.StartsWith("Incident pris en charge.", alerts.ActionResult, StringComparison.Ordinal);
+        Assert.Empty(alerts.Message);
+        Assert.False(alerts.Busy);
         Assert.Empty(alerts.Comment);
         Assert.Equal("acknowledged", alerts.Selected?.State);
         Assert.False(alerts.AcknowledgeCommand.CanExecute(null));
+        Assert.Equal((false, true, false), (alerts.ShowAcknowledge, alerts.ShowClose, alerts.ShowReopen));
+        Assert.StartsWith("Incident pris en charge. Il reste actif", alerts.StateHint, StringComparison.Ordinal);
         Assert.Equal(2, alerts.ActiveCount);
 
+        // La confirmation survit à l'actualisation périodique de l'écran.
+        await alerts.RefreshAsync();
+        Assert.StartsWith("Incident pris en charge.", alerts.ActionResult, StringComparison.Ordinal);
+
         alerts.Selected = alerts.Items.Single(row => row.Id == "inc-3");
+        Assert.Empty(alerts.ActionResult);
         Assert.True(alerts.ReopenCommand.CanExecute(null));
         Assert.False(alerts.AcknowledgeCommand.CanExecute(null));
     }
@@ -66,6 +78,7 @@ public sealed class AlertsAndRulesTests
         await alerts.CloseCommand.ExecuteAsync(null);
 
         Assert.StartsWith("L'incident a changé entre-temps", alerts.Message, StringComparison.Ordinal);
+        Assert.Empty(alerts.ActionResult);
         Assert.Equal(3, alerts.Items.Count);
     }
 
