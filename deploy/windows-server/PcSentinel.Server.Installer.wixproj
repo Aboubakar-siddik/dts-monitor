@@ -8,7 +8,7 @@
     tools/edge/prepare-edge-payload.mjs.
   -->
   <PropertyGroup>
-    <ProductVersion>0.5.3</ProductVersion>
+    <ProductVersion>0.5.4</ProductVersion>
     <OutputName>PcSentinel-Server-$(ProductVersion)-x64</OutputName>
     <InstallerPlatform>x64</InstallerPlatform>
     <Cultures>fr-FR</Cultures>
