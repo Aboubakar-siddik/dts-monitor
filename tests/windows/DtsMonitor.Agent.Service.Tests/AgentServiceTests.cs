@@ -94,6 +94,6 @@ public sealed class AgentServiceTests : IAsyncLifetime
     [Fact]
     public void La_version_de_l_agent_respecte_le_contrat()
     {
-        Assert.Equal("0.4.14", AgentOptions.Version);
+        Assert.Equal("0.4.15", AgentOptions.Version);
     }
 }

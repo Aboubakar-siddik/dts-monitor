@@ -10,7 +10,7 @@
     <RootNamespace>DtsMonitor.Agent.Desktop</RootNamespace>
     <AssemblyName>DtsMonitor.Agent.Desktop</AssemblyName>
     <ApplicationIcon>Assets\dts-monitor.ico</ApplicationIcon>
-    <Version>0.4.14</Version>
+    <Version>0.4.15</Version>
   </PropertyGroup>
 
   <ItemGroup>

@@ -110,7 +110,7 @@
     <!-- Droits du dossier de données : SYSTEM, Administrateurs et service (SID du compte virtuel, déterministe). -->
     <Component Id="DataFolder" Directory="DATAFOLDER" Guid="{0B6E1F2A-3C4D-4E5F-8A9B-1C2D3E4F5A6B}">
       <CreateFolder>
-        <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;S-1-5-80-2602499193-2676264893-4209686725-820716466-328114111)" />
+        <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;S-1-5-80-794490011-986468578-3928637570-31972421-803779170)" />
       </CreateFolder>
     </Component>
 

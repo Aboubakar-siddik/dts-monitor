@@ -6,7 +6,7 @@
     Le service et l'interface sont publiés de façon autonome (aucun runtime .NET à installer sur les postes).
   -->
   <PropertyGroup>
-    <ProductVersion>0.4.14</ProductVersion>
+    <ProductVersion>0.4.15</ProductVersion>
     <OutputName>DtsMonitor-Agent-$(ProductVersion)-x64</OutputName>
     <InstallerPlatform>x64</InstallerPlatform>
     <Cultures>fr-FR</Cultures>

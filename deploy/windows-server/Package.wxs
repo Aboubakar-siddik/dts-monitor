@@ -111,7 +111,7 @@
     <!-- Droits du dossier de données : SYSTEM, Administrateurs et service (SID du compte virtuel DtsMonitorEdge). -->
     <Component Id="DataFolder" Directory="DATAFOLDER" Guid="{4F0C5D6E-7A81-4293-AE4F-5A6B7C8D9E0F}">
       <CreateFolder>
-        <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;S-1-5-80-2748113895-1850929803-1411408925-1979760330-3436988339)" />
+        <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;S-1-5-80-2465301568-435592603-2435120776-1072691101-184980709)" />
       </CreateFolder>
     </Component>
 
