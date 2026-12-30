@@ -25,6 +25,17 @@ Correctifs annexes : accents corrompus de deux fichiers du serveur (dont deux me
 - Services arrêtés, anomalies réseau, attribution, maintenance et notifications externes : reportés (ADR 0014, P6).
 - API d'administration provisoire (jeton local) jusqu'aux comptes techniciens du lot 5.6.
 
-## Essai réel à faire
+## Essai réel (30/12/2026, réseau local, 2 postes)
 
-Mise à jour du serveur (0.5.2 → 0.5.3, migration 0003) puis des agents (0.4.12 → 0.4.13) ; veille et réveil d'un poste ; charge processeur volontaire de plus de 5 minutes ; traitement de l'incident dans le gestionnaire ; arrêt d'un poste.
+- Agent 0.4.13 mis en veille : le poste s'affiche « En veille depuis 10:11 », sans incident de perte de contact.
+- Incident « Processeur surchargé » ouvert automatiquement sur un poste chargé à 100 % pendant 5 minutes, puis pris en
+  charge dans le gestionnaire (historique : « Ouvert · Serveur », « Pris en charge · Administrateur local »).
+- Correctifs issus de l'essai (gestionnaire 0.5.4) : seuls les boutons utiles à l'état de l'incident sont affichés,
+  confirmation visible et conservée par l'actualisation, explication de l'état, libellé sans composant « system »,
+  chevauchement du titre de la fiche.
+- Renommage DTS Monitor (ADR 0015) puis correction du SID des services dans les installateurs (agent 0.4.15,
+  serveur 0.5.6) : installation validée par le porteur du projet.
+- Non observés lors de cet essai : perte de contact de 15 minutes et clôture automatique après 24 heures (couverts par
+  les tests automatisés).
+
+**Lot 5.4 clos.**
