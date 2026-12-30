@@ -8,6 +8,7 @@ namespace DtsMonitor.Agent.Infrastructure.Tests;
 
 /// <summary>Boîte d'envoi SQLite + travail de livraison + client HTTPS réel + serveur de test qui déduplique.</summary>
 [Trait("Category", "Windows")]
+[Trait("Category", "Poste")]
 public sealed class DeliveryEndToEndTests : IDisposable
 {
     private readonly TestPki _pki = TestPki.Create();

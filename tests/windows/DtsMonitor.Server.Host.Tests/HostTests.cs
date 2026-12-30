@@ -188,7 +188,7 @@ public sealed class HostTests : IDisposable
     };
 
     private ChildLaunch Launch(string fileName, params string[] arguments) =>
-        new(fileName, arguments, _directory, new Dictionary<string, string> { ["PCS_TEST"] = "1" });
+        new(fileName, arguments, _directory, new Dictionary<string, string> { ["DTS_TEST"] = "1" });
 
     private string ReadLog()
     {

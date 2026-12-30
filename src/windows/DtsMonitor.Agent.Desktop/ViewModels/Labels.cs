@@ -15,7 +15,7 @@ internal enum Severity
 /// <summary>Libellés français de l'interface.</summary>
 internal static class Labels
 {
-    private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
+    internal static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 
     public static string Job(string name) => name switch
     {

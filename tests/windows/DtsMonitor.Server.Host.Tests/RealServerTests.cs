@@ -38,8 +38,8 @@ public sealed class RealServerTests : IDisposable
                 int.Parse(environment.GetValueOrDefault("DTS_MONITOR_DB_LOCAL_PORT", "5432"), System.Globalization.CultureInfo.InvariantCulture),
                 environment.GetValueOrDefault("DTS_MONITOR_DB_NAME", "dts_monitor_dev"),
                 Schema,
-                new EdgeDatabaseRole("dts_monitor_owner", MachineSecretProtector.Protect(environment["DTS_MONITOR_DB_OWNER_PASSWORD"])),
-                new EdgeDatabaseRole("dts_monitor_app", MachineSecretProtector.Protect(environment["DTS_MONITOR_DB_APP_PASSWORD"]))),
+                new EdgeDatabaseRole(environment.GetValueOrDefault("DTS_MONITOR_DB_OWNER_USER", "dts_monitor_owner"), MachineSecretProtector.Protect(environment["DTS_MONITOR_DB_OWNER_PASSWORD"])),
+                new EdgeDatabaseRole(environment.GetValueOrDefault("DTS_MONITOR_DB_APP_USER", "dts_monitor_app"), MachineSecretProtector.Protect(environment["DTS_MONITOR_DB_APP_PASSWORD"]))),
             new EdgeAgentEndpoint("127.0.0.1", 0),
             new EdgeAdminEndpoint(0)));
 
@@ -113,12 +113,13 @@ public sealed class RealServerTests : IDisposable
         start.ArgumentList.Add("-e");
         start.ArgumentList.Add($$"""
             const { Client } = require('pg');
-            const c = new Client({ host: '127.0.0.1', port: Number(process.env.PCS_PORT), database: process.env.PCS_DB, user: 'dts_monitor_owner', password: process.env.PCS_PASSWORD });
+            const c = new Client({ host: '127.0.0.1', port: Number(process.env.DTS_PORT), database: process.env.DTS_DB, user: process.env.DTS_USER, password: process.env.DTS_PASSWORD });
             c.connect().then(() => c.query('DROP SCHEMA IF EXISTS {{Schema}} CASCADE')).then(() => c.end());
             """);
-        start.Environment["PCS_PORT"] = environment.GetValueOrDefault("DTS_MONITOR_DB_LOCAL_PORT", "5432");
-        start.Environment["PCS_DB"] = environment.GetValueOrDefault("DTS_MONITOR_DB_NAME", "dts_monitor_dev");
-        start.Environment["PCS_PASSWORD"] = environment["DTS_MONITOR_DB_OWNER_PASSWORD"];
+        start.Environment["DTS_PORT"] = environment.GetValueOrDefault("DTS_MONITOR_DB_LOCAL_PORT", "5432");
+        start.Environment["DTS_DB"] = environment.GetValueOrDefault("DTS_MONITOR_DB_NAME", "dts_monitor_dev");
+        start.Environment["DTS_PASSWORD"] = environment["DTS_MONITOR_DB_OWNER_PASSWORD"];
+        start.Environment["DTS_USER"] = environment.GetValueOrDefault("DTS_MONITOR_DB_OWNER_USER", "dts_monitor_owner");
         using var process = Process.Start(start)!;
         process.WaitForExit(30_000);
     }

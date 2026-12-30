@@ -20,6 +20,7 @@ public sealed class CngMachineKeyStoreTests : IDisposable
     }
 
     [Fact]
+    [Trait("Category", "Poste")]
     public void La_cle_est_creee_dans_la_puce_TPM_de_ce_poste_et_n_est_pas_exportable()
     {
         var key = _keys.CreateKey();

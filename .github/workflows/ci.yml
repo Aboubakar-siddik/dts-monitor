@@ -28,7 +28,7 @@ jobs:
       - name: Compilation (avertissements bloquants)
         run: dotnet build DtsMonitor.slnx --no-restore --configuration Release
       - name: Tests
-        run: dotnet test --solution DtsMonitor.slnx --no-build --configuration Release
+        run: dotnet test --solution DtsMonitor.slnx --no-build --configuration Release --filter-not-trait "Category=Poste"
 
   typescript:
     name: TypeScript (Node 26)

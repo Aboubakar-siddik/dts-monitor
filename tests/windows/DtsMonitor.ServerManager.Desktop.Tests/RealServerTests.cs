@@ -138,14 +138,14 @@ public sealed class RealServerTests : IDisposable
         start.ArgumentList.Add("-e");
         start.ArgumentList.Add($$"""
             const { Client } = require('pg');
-            const c = new Client({ host: '127.0.0.1', port: {{port}}, user: 'dts_monitor_admin', password: process.env.PCS_PASSWORD, database: 'postgres' });
+            const c = new Client({ host: '127.0.0.1', port: {{port}}, user: 'dts_monitor_admin', password: process.env.DTS_PASSWORD, database: 'postgres' });
             c.connect()
               .then(() => c.query('DROP DATABASE IF EXISTS {{database}} WITH (FORCE)'))
               .then(() => c.query('DROP ROLE IF EXISTS pcs_mgr_owner_{{_suffix}}'))
               .then(() => c.query('DROP ROLE IF EXISTS pcs_mgr_app_{{_suffix}}'))
               .then(() => c.end());
             """);
-        start.Environment["PCS_PASSWORD"] = adminPassword;
+        start.Environment["DTS_PASSWORD"] = adminPassword;
         using var process = Process.Start(start)!;
         process.WaitForExit(30_000);
     }

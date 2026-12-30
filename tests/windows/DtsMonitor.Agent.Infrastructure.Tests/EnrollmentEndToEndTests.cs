@@ -23,6 +23,7 @@ namespace DtsMonitor.Agent.Infrastructure.Tests;
 /// applique le contrat 0.4.0 (code à usage unique, signature de la demande de certificat, défi et preuve de reprise).
 /// </summary>
 [Trait("Category", "Windows")]
+[Trait("Category", "Poste")]
 public sealed class EnrollmentEndToEndTests : IDisposable
 {
     private readonly TestPki _pki = TestPki.Create();

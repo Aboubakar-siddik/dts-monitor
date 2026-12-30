@@ -12,6 +12,7 @@ namespace DtsMonitor.Agent.Infrastructure.Tests;
 
 /// <summary>Client HTTPS réel contre un serveur Kestrel local avec certificat client exigé.</summary>
 [Trait("Category", "Windows")]
+[Trait("Category", "Poste")]
 public sealed class EdgeAgentHttpClientTests : IDisposable
 {
     private readonly TestPki _pki = TestPki.Create();

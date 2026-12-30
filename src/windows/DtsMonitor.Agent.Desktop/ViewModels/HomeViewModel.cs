@@ -98,7 +98,7 @@ internal sealed partial class HomeViewModel : ObservableObject
             ? null
             : outbox.Pending == 0 && outbox.Isolated == 0
                 ? "Aucun lot en attente"
-                : $"{Labels.Lots(outbox.Pending)} en attente{(outbox.MissingSince is { } since ? $" depuis {Labels.Ago(since, now)}" : string.Empty)}{(outbox.Isolated > 0 ? $" · {Labels.Lots(outbox.Isolated)} isolé(s)" : string.Empty)} · file remplie à {outbox.FillPercent:0.#} %";
+                : $"{Labels.Lots(outbox.Pending)} en attente{(outbox.MissingSince is { } since ? $" depuis {Labels.Ago(since, now)}" : string.Empty)}{(outbox.Isolated > 0 ? $" · {Labels.Lots(outbox.Isolated)} isolé(s)" : string.Empty)} · file remplie à {outbox.FillPercent.ToString("0.#", Labels.French)} %";
         PendingSeverity = outbox switch
         {
             null => Severity.Neutral,
