@@ -1,5 +1,5 @@
 {
-  "type": "urn:pc-sentinel:problem:invalid-certificate",
+  "type": "urn:dts-monitor:problem:invalid-certificate",
   "title": "Certificat refusé",
   "status": 401,
   "code": "INVALID_CERTIFICATE",

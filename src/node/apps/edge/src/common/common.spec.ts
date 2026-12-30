@@ -61,7 +61,7 @@ describe('problemBody', () => {
       '00000000-0000-4000-8000-000000000000',
       'd'.repeat(300),
     );
-    expect(body.type).toBe('https://pc-sentinel.local/problems/agent-revoked');
+    expect(body.type).toBe('https://dts-monitor.local/problems/agent-revoked');
     expect(body.title).toHaveLength(120);
     expect(body.detail).toHaveLength(240);
   });

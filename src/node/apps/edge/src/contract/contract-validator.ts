@@ -3,7 +3,7 @@ import Ajv2020, { type ErrorObject, type ValidateFunction } from 'ajv/dist/2020'
 import addFormats from 'ajv-formats';
 import { locateResource } from '../common/resources';
 
-const CONTRACT_ID = 'https://pc-sentinel.local/contract';
+const CONTRACT_ID = 'https://dts-monitor.local/contract';
 
 /** Schémas du contrat utilisés par le serveur local minimal. */
 export type ContractSchemaName =
@@ -61,7 +61,7 @@ const SCHEMA_NAMES: readonly ContractSchemaName[] = [
 export type ValidationOutcome = { valid: true } | { valid: false; reason: string };
 
 /**
- * Valide les corps échangés avec le contrat OpenAPI de référence (`contracts/openapi/pc-sentinel.openapi.json`),
+ * Valide les corps échangés avec le contrat OpenAPI de référence (`contracts/openapi/dts-monitor.openapi.json`),
  * sans recopie des schémas : toute évolution du contrat s'applique ici. Mode strict d'Ajv : un mot-clé inconnu
  * dans le contrat arrête le démarrage plutôt que d'être ignoré.
  */
@@ -71,8 +71,8 @@ export class ContractValidator {
 
   constructor(
     contractPath = locateResource(
-      'pc-sentinel.openapi.json',
-      'contracts/openapi/pc-sentinel.openapi.json',
+      'dts-monitor.openapi.json',
+      'contracts/openapi/dts-monitor.openapi.json',
     ),
   ) {
     const document = JSON.parse(readFileSync(contractPath, 'utf8')) as {

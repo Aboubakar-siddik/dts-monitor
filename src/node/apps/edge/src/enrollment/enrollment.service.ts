@@ -377,9 +377,9 @@ export class EnrollmentService {
   }
 }
 
-/** Version de l'agent lue dans l'en-tête User-Agent (« PcSentinel-Agent/0.4.11 »). */
+/** Version de l'agent lue dans l'en-tête User-Agent (« DtsMonitor-Agent/0.4.11 »). */
 export function agentVersionOf(userAgent: string | undefined): string {
-  const match = /^PcSentinel-Agent\/([0-9A-Za-z.+-]{1,30})(?:\s|$)/.exec(userAgent ?? '');
+  const match = /^DtsMonitor-Agent\/([0-9A-Za-z.+-]{1,30})(?:\s|$)/.exec(userAgent ?? '');
   return match?.[1] ?? 'inconnue';
 }
 

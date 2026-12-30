@@ -1,4 +1,4 @@
--- PC Sentinel · serveur local · migration 0003 : présence, veille et alertes (ADR 0014, lot 5.4).
+-- DTS Monitor · serveur local · migration 0003 : présence, veille et alertes (ADR 0014, lot 5.4).
 -- Les règles par défaut sont insérées par le serveur après la création du contexte (organisation, périmètre).
 
 -- 1. Présence : veille ou arrêt annoncés par le poste (P2).

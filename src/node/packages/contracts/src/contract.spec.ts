@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { CONTRACT_VERSION, type components } from './index';
 
-const contractPath = resolve(__dirname, '../../../../../contracts/openapi/pc-sentinel.openapi.json');
+const contractPath = resolve(__dirname, '../../../../../contracts/openapi/dts-monitor.openapi.json');
 
 describe('types générés du contrat', () => {
   it('correspondent à la version du contrat de référence', () => {

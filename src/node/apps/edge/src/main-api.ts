@@ -7,7 +7,7 @@ import { EDGE_VERSION } from './version';
 
 /**
  * Point d'entrée du serveur local. Configuration : `edge-config.json` du dossier de données (écrit par le gestionnaire
- * graphique) ou variables `PC_SENTINEL_*`. Code de sortie 1 si la configuration, la base ou les ports sont invalides.
+ * graphique) ou variables `DTS_MONITOR_*`. Code de sortie 1 si la configuration, la base ou les ports sont invalides.
  */
 async function main(): Promise<void> {
   const logger = new Logger('Edge');
@@ -17,7 +17,7 @@ async function main(): Promise<void> {
   if (migrations.applied.length > 0) {
     logger.log(`Migrations appliquées : ${migrations.applied.join(', ')}.`);
   }
-  logger.log(`PC Sentinel Edge ${EDGE_VERSION} démarré (schéma ${migrations.currentVersion}).`);
+  logger.log(`DTS Monitor Edge ${EDGE_VERSION} démarré (schéma ${migrations.currentVersion}).`);
   logger.log(
     `Agents : https://<adresse>:${runtime.ports.agent}/ — adresses ${runtime.pki.coveredNames.ip.join(', ')}.`,
   );
@@ -43,7 +43,7 @@ async function main(): Promise<void> {
   process.on('SIGINT', () => stop('SIGINT'));
   process.on('SIGTERM', () => stop('SIGTERM'));
   process.on('SIGBREAK', () => stop('SIGBREAK'));
-  if (process.env.PC_SENTINEL_EDGE_STOP_ON_STDIN_CLOSE === '1') {
+  if (process.env.DTS_MONITOR_EDGE_STOP_ON_STDIN_CLOSE === '1') {
     // Service hôte Windows (G3) : la fermeture de l'entrée standard demande un arrêt propre.
     process.stdin.on('end', () => stop('fermeture de l’entrée standard'));
     process.stdin.on('close', () => stop('fermeture de l’entrée standard'));

@@ -1,5 +1,5 @@
 {
-  "name": "@pc-sentinel/contract-tests",
+  "name": "@dts-monitor/contract-tests",
   "version": "0.0.0",
   "private": true,
   "type": "commonjs",

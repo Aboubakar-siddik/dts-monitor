@@ -1,22 +1,22 @@
 ﻿<#
 .SYNOPSIS
-    Désinstalle le service PC Sentinel Agent de développement.
+    Désinstalle le service DTS Monitor Agent de développement.
 
 .DESCRIPTION
     À lancer en tant qu'administrateur. Arrête et supprime le service et ses fichiers programme.
-    Les données (%ProgramData%\PcSentinel\Agent) sont conservées, sauf avec -RemoveData.
+    Les données (%ProgramData%\DtsMonitor\Agent) sont conservées, sauf avec -RemoveData.
     Les clés de l'agent restent dans le profil du compte du service ; elles ne sont utilisables que par lui.
 #>
 #Requires -RunAsAdministrator
 [CmdletBinding()]
 param(
-    [string] $InstallDirectory = (Join-Path $env:ProgramFiles 'PcSentinel\Agent'),
-    [string] $DataDirectory = (Join-Path $env:ProgramData 'PcSentinel\Agent'),
+    [string] $InstallDirectory = (Join-Path $env:ProgramFiles 'DtsMonitor\Agent'),
+    [string] $DataDirectory = (Join-Path $env:ProgramData 'DtsMonitor\Agent'),
     [switch] $RemoveData
 )
 
 $ErrorActionPreference = 'Stop'
-$serviceName = 'PcSentinelAgent'
+$serviceName = 'DtsMonitorAgent'
 
 $service = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
 if ($service) {

@@ -6,7 +6,7 @@
 
 ## Contexte
 
-Lot 5.3 de la phase 5 (F08, F13, F19). Conception : `docs/phase-05/PC-Sentinel-5.3-Plan-phase-5-et-conception-historique.md`.
+Lot 5.3 de la phase 5 (F08, F13, F19). Conception : `docs/phase-05/DTS-Monitor-5.3-Plan-phase-5-et-conception-historique.md`.
 
 ## Décision
 

@@ -38,7 +38,7 @@ describe('codes d’enrôlement', () => {
 
 describe('agentVersionOf', () => {
   it('lit la version dans l’en-tête User-Agent de l’agent', () => {
-    expect(agentVersionOf('PcSentinel-Agent/0.4.11')).toBe('0.4.11');
+    expect(agentVersionOf('DtsMonitor-Agent/0.4.11')).toBe('0.4.11');
     expect(agentVersionOf('curl/8.0')).toBe('inconnue');
     expect(agentVersionOf(undefined)).toBe('inconnue');
   });

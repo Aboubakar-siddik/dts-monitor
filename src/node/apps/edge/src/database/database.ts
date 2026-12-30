@@ -35,7 +35,7 @@ export function isIntegrityViolation(error: unknown): boolean {
 export class Database implements Queryable {
   private readonly pool: Pool;
 
-  constructor(config: DatabaseConfig, applicationName = 'pc-sentinel-edge') {
+  constructor(config: DatabaseConfig, applicationName = 'dts-monitor-edge') {
     this.pool = new Pool({
       host: config.host,
       port: config.port,

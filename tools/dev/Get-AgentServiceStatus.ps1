@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Affiche l'état du service PC Sentinel Agent et ses derniers événements (droits administrateur non requis).
+    Affiche l'état du service DTS Monitor Agent et ses derniers événements (droits administrateur non requis).
 #>
 [CmdletBinding()]
 param(
@@ -8,8 +8,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$serviceName = 'PcSentinelAgent'
-$eventSource = 'PcSentinel Agent'
+$serviceName = 'DtsMonitorAgent'
+$eventSource = 'DtsMonitor Agent'
 
 $service = Get-CimInstance -ClassName Win32_Service -Filter "Name='$serviceName'"
 if (-not $service) {

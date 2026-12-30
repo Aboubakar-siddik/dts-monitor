@@ -2,7 +2,7 @@
 export function App() {
   return (
     <main>
-      <h1>PC Sentinel — Tableau de bord du site</h1>
+      <h1>DTS Monitor — Tableau de bord du site</h1>
       <p>Supervision locale du parc.</p>
       <p>Squelette de la phase 3.5 : aucune fonctionnalité n&apos;est encore disponible.</p>
     </main>

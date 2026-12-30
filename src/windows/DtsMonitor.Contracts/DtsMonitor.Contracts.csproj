@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Modèles d’échange issus du contrat OpenAPI. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DtsMonitor.Contracts</RootNamespace>
+  </PropertyGroup>
+
+</Project>

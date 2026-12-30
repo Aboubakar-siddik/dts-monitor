@@ -1,4 +1,4 @@
-# Intégration continue PC Sentinel.
+# Intégration continue DTS Monitor.
 # Préparé en phase 3.5 ; exécuté par GitHub Actions après l'envoi du dépôt sur GitHub.
 name: CI
 
@@ -24,11 +24,11 @@ jobs:
         with:
           global-json-file: global.json
       - name: Restauration
-        run: dotnet restore PcSentinel.slnx
+        run: dotnet restore DtsMonitor.slnx
       - name: Compilation (avertissements bloquants)
-        run: dotnet build PcSentinel.slnx --no-restore --configuration Release
+        run: dotnet build DtsMonitor.slnx --no-restore --configuration Release
       - name: Tests
-        run: dotnet test --solution PcSentinel.slnx --no-build --configuration Release
+        run: dotnet test --solution DtsMonitor.slnx --no-build --configuration Release
 
   typescript:
     name: TypeScript (Node 26)

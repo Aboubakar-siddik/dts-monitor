@@ -1153,7 +1153,7 @@ export interface components {
             requestId: string;
             /** @description 32 octets aléatoires en base64url sans remplissage (E1, contrat 0.4.0). */
             challenge: string;
-            /** @description Signature ECDSA P-256 / SHA-256 au format IEEE P1363, en base64url sans remplissage, du texte « PCS-ENROLLMENT-RESUME-V1\n{requestId}\n{challenge}\n{empreinte} » où l’empreinte est le SHA-256 (hexadécimal majuscule) de l’ancre de confiance utilisée par l’agent (E1, contrat 0.4.0). */
+            /** @description Signature ECDSA P-256 / SHA-256 au format IEEE P1363, en base64url sans remplissage, du texte « DTS-ENROLLMENT-RESUME-V1\n{requestId}\n{challenge}\n{empreinte} » où l’empreinte est le SHA-256 (hexadécimal majuscule) de l’ancre de confiance utilisée par l’agent (E1, contrat 0.4.0). */
             proof: string;
         };
         Enrollment: {
@@ -1901,7 +1901,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "type": "urn:pc-sentinel:problem:stale-revision",
+                 *       "type": "urn:dts-monitor:problem:stale-revision",
                  *       "title": "Révision obsolète",
                  *       "status": 412,
                  *       "code": "STALE_REVISION",

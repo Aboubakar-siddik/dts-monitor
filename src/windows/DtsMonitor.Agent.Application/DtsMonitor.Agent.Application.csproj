@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Cas d’utilisation de l’agent. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DtsMonitor.Agent.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DtsMonitor.Agent.Domain\DtsMonitor.Agent.Domain.csproj" />
+    <ProjectReference Include="..\DtsMonitor.Contracts\DtsMonitor.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

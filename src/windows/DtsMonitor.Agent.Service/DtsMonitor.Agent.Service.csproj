@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <!-- Service Windows de l'agent : assemble collecte, file durable, livraison et identité (tâche 4.9). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DtsMonitor.Agent.Service</RootNamespace>
+    <AssemblyName>DtsMonitor.Agent.Service</AssemblyName>
+    <Version>0.4.14</Version>
+    <!-- WMI et COM : pas de publication Native AOT ni de réduction de code (constat de la tâche 4.4). -->
+    <PublishAot>false</PublishAot>
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DtsMonitor.Agent.Infrastructure\DtsMonitor.Agent.Infrastructure.csproj" />
+    <ProjectReference Include="..\DtsMonitor.Agent.Application\DtsMonitor.Agent.Application.csproj" />
+    <ProjectReference Include="..\DtsMonitor.Windows.LocalChannel\DtsMonitor.Windows.LocalChannel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DtsMonitor.Agent.Service.Tests" />
+  </ItemGroup>
+
+</Project>

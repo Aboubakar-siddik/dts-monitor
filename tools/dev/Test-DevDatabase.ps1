@@ -1,12 +1,12 @@
 ﻿<#
 .SYNOPSIS
-    Vérifie la base de développement PC Sentinel : connexion des deux comptes et séparation des droits.
+    Vérifie la base de développement DTS Monitor : connexion des deux comptes et séparation des droits.
 #>
 [CmdletBinding()]
 param(
     [string] $HostName = '127.0.0.1',
     [int] $Port = 5432,
-    [string] $Database = 'pc_sentinel_dev'
+    [string] $Database = 'dts_monitor_dev'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,17 +28,17 @@ function Invoke-Psql([string] $User, [string] $Password, [string] $Sql) {
     }
 }
 
-$owner = $values['PC_SENTINEL_DB_OWNER_PASSWORD']
-$app = $values['PC_SENTINEL_DB_APP_PASSWORD']
+$owner = $values['DTS_MONITOR_DB_OWNER_PASSWORD']
+$app = $values['DTS_MONITOR_DB_APP_PASSWORD']
 $checks = [ordered]@{}
 
-$info = Invoke-Psql 'pc_sentinel_app' $app "SELECT current_user || ' | ' || current_setting('server_version') || ' | ' || pg_encoding_to_char(encoding) || ' | ' || datlocprovider::text || ' ' || coalesce(datlocale, '') FROM pg_database WHERE datname = current_database();"
+$info = Invoke-Psql 'dts_monitor_app' $app "SELECT current_user || ' | ' || current_setting('server_version') || ' | ' || pg_encoding_to_char(encoding) || ' | ' || datlocprovider::text || ' ' || coalesce(datlocale, '') FROM pg_database WHERE datname = current_database();"
 $checks['Connexion du compte applicatif'] = $info.Code -eq 0
-$ownerCheck = Invoke-Psql 'pc_sentinel_owner' $owner "SELECT pg_get_userbyid(datdba) = current_user FROM pg_database WHERE datname = current_database();"
-$checks['Propriété de la base par pc_sentinel_owner'] = $ownerCheck.Code -eq 0 -and $ownerCheck.Output -eq 't'
-$denied = Invoke-Psql 'pc_sentinel_app' $app 'CREATE TABLE public.verification_interdite (id integer);'
+$ownerCheck = Invoke-Psql 'dts_monitor_owner' $owner "SELECT pg_get_userbyid(datdba) = current_user FROM pg_database WHERE datname = current_database();"
+$checks['Propriété de la base par dts_monitor_owner'] = $ownerCheck.Code -eq 0 -and $ownerCheck.Output -eq 't'
+$denied = Invoke-Psql 'dts_monitor_app' $app 'CREATE TABLE public.verification_interdite (id integer);'
 $checks['Création de table refusée au compte applicatif'] = $denied.Code -ne 0 -and $denied.Output -match 'denied|refus'
-$flags = Invoke-Psql 'pc_sentinel_app' $app "SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls FROM pg_roles WHERE rolname = current_user;"
+$flags = Invoke-Psql 'dts_monitor_app' $app "SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolbypassrls FROM pg_roles WHERE rolname = current_user;"
 $checks['Aucun privilège étendu pour le compte applicatif'] = $flags.Code -eq 0 -and $flags.Output -eq 'f'
 
 Write-Output "Serveur ${HostName}:$Port — $($info.Output)"

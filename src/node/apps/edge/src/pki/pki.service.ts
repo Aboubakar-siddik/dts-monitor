@@ -113,7 +113,7 @@ export class PkiService {
       const start = now();
       authority = await x509.X509CertificateGenerator.createSelfSigned({
         serialNumber: serialNumber(),
-        name: `CN=PC Sentinel - Autorite locale ${start.toISOString().slice(0, 10)}, O=PC Sentinel`,
+        name: `CN=DTS Monitor - Autorite locale ${start.toISOString().slice(0, 10)}, O=DTS Monitor`,
         notBefore: new Date(start.getTime() - DAY_MS),
         notAfter: new Date(start.getTime() + Validity.authorityYears * 365 * DAY_MS),
         keys,
@@ -207,7 +207,7 @@ export class PkiService {
     const start = this.now();
     const certificate = await x509.X509CertificateGenerator.create({
       serialNumber: serialNumber(),
-      subject: `CN=${names.dns.find((name) => name !== 'localhost') ?? 'localhost'}, O=PC Sentinel`,
+      subject: `CN=${names.dns.find((name) => name !== 'localhost') ?? 'localhost'}, O=DTS Monitor`,
       issuer: this.authority.subject,
       notBefore: new Date(start.getTime() - Validity.serverBackdateMs),
       notAfter: new Date(start.getTime() + Validity.serverDays * DAY_MS),
@@ -297,7 +297,7 @@ export class PkiService {
 
   /**
    * Vérifie la preuve de reprise (E1) : signature ECDSA P-256 / SHA-256 au format IEEE P1363 du texte
-   * « PCS-ENROLLMENT-RESUME-V1\n{requestId}\n{challenge}\n{empreinte} », l'empreinte étant celle de l'autorité
+   * « DTS-ENROLLMENT-RESUME-V1\n{requestId}\n{challenge}\n{empreinte} », l'empreinte étant celle de l'autorité
    * ou celle du certificat serveur en vigueur (les deux ancres qu'un agent peut avoir reçues).
    */
   verifyResumeProof(spki: Buffer, requestId: string, challenge: string, proof: Buffer): boolean {
@@ -305,7 +305,7 @@ export class PkiService {
     return [this.authorityFingerprint, this.serverFingerprint].some((anchor) =>
       verifySignature(
         'sha256',
-        Buffer.from(`PCS-ENROLLMENT-RESUME-V1\n${requestId}\n${challenge}\n${anchor}`, 'utf8'),
+        Buffer.from(`DTS-ENROLLMENT-RESUME-V1\n${requestId}\n${challenge}\n${anchor}`, 'utf8'),
         { key, dsaEncoding: 'ieee-p1363' },
         proof,
       ),

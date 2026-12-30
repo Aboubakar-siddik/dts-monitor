@@ -6,7 +6,7 @@
 
 ## Contexte
 
-Première tranche de la phase 5 pour le test sur réseau local (ADR 0010). Conception : `docs/phase-05/PC-Sentinel-5.0-Conception-serveur-local-minimal.md`.
+Première tranche de la phase 5 pour le test sur réseau local (ADR 0010). Conception : `docs/phase-05/DTS-Monitor-5.0-Conception-serveur-local-minimal.md`.
 
 ## Décision
 

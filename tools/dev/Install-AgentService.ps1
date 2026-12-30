@@ -1,36 +1,36 @@
 ﻿<#
 .SYNOPSIS
-    Installe (ou met à jour) le service PC Sentinel Agent sur ce poste, pour le développement.
+    Installe (ou met à jour) le service DTS Monitor Agent sur ce poste, pour le développement.
 
 .DESCRIPTION
     À lancer dans une fenêtre PowerShell ouverte « en tant qu'administrateur », depuis la racine du dépôt.
     1. Publie le service (Release, dépendant du runtime .NET 10 déjà installé).
-    2. Copie les fichiers dans %ProgramFiles%\PcSentinel\Agent.
-    3. Crée ou met à jour le service « PcSentinelAgent » sous le compte virtuel NT SERVICE\PcSentinelAgent,
+    2. Copie les fichiers dans %ProgramFiles%\DtsMonitor\Agent.
+    3. Crée ou met à jour le service « DtsMonitorAgent » sous le compte virtuel NT SERVICE\DtsMonitorAgent,
        démarrage automatique différé, redémarrage automatique après incident.
-    4. Crée le dossier de données %ProgramData%\PcSentinel\Agent, réservé à SYSTEM, aux Administrateurs
+    4. Crée le dossier de données %ProgramData%\DtsMonitor\Agent, réservé à SYSTEM, aux Administrateurs
        et au compte du service (héritage coupé).
-    5. Déclare la source du journal d'événements « PcSentinel Agent » et démarre le service.
+    5. Déclare la source du journal d'événements « DtsMonitor Agent » et démarre le service.
     Aucune donnée n'est transmise : tant que le poste n'est pas enrôlé, le service ne collecte ni n'envoie rien.
 #>
 #Requires -RunAsAdministrator
 [CmdletBinding()]
 param(
-    [string] $InstallDirectory = (Join-Path $env:ProgramFiles 'PcSentinel\Agent'),
-    [string] $DataDirectory = (Join-Path $env:ProgramData 'PcSentinel\Agent')
+    [string] $InstallDirectory = (Join-Path $env:ProgramFiles 'DtsMonitor\Agent'),
+    [string] $DataDirectory = (Join-Path $env:ProgramData 'DtsMonitor\Agent')
 )
 
 $ErrorActionPreference = 'Stop'
-$serviceName = 'PcSentinelAgent'
+$serviceName = 'DtsMonitorAgent'
 $serviceAccount = "NT SERVICE\$serviceName"
-$eventSource = 'PcSentinel Agent'
+$eventSource = 'DtsMonitor Agent'
 $repositoryRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..')
-$project = Join-Path $repositoryRoot 'src\windows\PcSentinel.Agent.Service\PcSentinel.Agent.Service.csproj'
+$project = Join-Path $repositoryRoot 'src\windows\DtsMonitor.Agent.Service\DtsMonitor.Agent.Service.csproj'
 $publishDirectory = Join-Path $repositoryRoot 'artifacts\agent-service'
 
 function Write-Step([string] $Message) { Write-Host "==> $Message" -ForegroundColor Cyan }
 
-Write-Host 'PC Sentinel - installation du service de développement' -ForegroundColor Green
+Write-Host 'DTS Monitor - installation du service de développement' -ForegroundColor Green
 
 Write-Step 'Vérification du runtime .NET 10'
 if (-not (& dotnet --list-runtimes | Select-String '^Microsoft\.NETCore\.App 10\.')) {
@@ -53,16 +53,16 @@ New-Item -ItemType Directory -Force -Path $InstallDirectory | Out-Null
 & robocopy.exe $publishDirectory $InstallDirectory /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "Échec de la copie (robocopy, code $LASTEXITCODE)." }
 
-$binaryPath = '"' + (Join-Path $InstallDirectory 'PcSentinel.Agent.Service.exe') + '"'
+$binaryPath = '"' + (Join-Path $InstallDirectory 'DtsMonitor.Agent.Service.exe') + '"'
 if ($existing) {
     Write-Step 'Mise à jour de la configuration du service'
-    & sc.exe config $serviceName binPath= $binaryPath start= delayed-auto obj= $serviceAccount DisplayName= 'PC Sentinel Agent' | Out-Null
+    & sc.exe config $serviceName binPath= $binaryPath start= delayed-auto obj= $serviceAccount DisplayName= 'DTS Monitor Agent' | Out-Null
 } else {
     Write-Step "Création du service sous le compte $serviceAccount"
-    & sc.exe create $serviceName binPath= $binaryPath start= delayed-auto obj= $serviceAccount DisplayName= 'PC Sentinel Agent' | Out-Null
+    & sc.exe create $serviceName binPath= $binaryPath start= delayed-auto obj= $serviceAccount DisplayName= 'DTS Monitor Agent' | Out-Null
 }
 if ($LASTEXITCODE -ne 0) { throw "Échec de la configuration du service (sc.exe, code $LASTEXITCODE)." }
-& sc.exe description $serviceName 'Supervision PC Sentinel : collecte, file durable et envoi au serveur local.' | Out-Null
+& sc.exe description $serviceName 'Supervision DTS Monitor : collecte, file durable et envoi au serveur local.' | Out-Null
 & sc.exe sidtype $serviceName unrestricted | Out-Null
 & sc.exe failure $serviceName reset= 86400 actions= restart/60000/restart/60000/restart/300000 | Out-Null
 

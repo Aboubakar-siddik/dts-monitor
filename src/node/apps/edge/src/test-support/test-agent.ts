@@ -89,7 +89,7 @@ export function agentRequest(
         agent: options.agent ?? false,
         headers: {
           Accept: 'application/json, application/problem+json',
-          'User-Agent': 'PcSentinel-Agent/0.4.11-test',
+          'User-Agent': 'DtsMonitor-Agent/0.4.11-test',
           ...(payload === undefined ? {} : { 'Content-Type': 'application/json; charset=utf-8' }),
           ...options.headers,
         },

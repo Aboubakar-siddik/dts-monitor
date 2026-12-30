@@ -25,7 +25,7 @@ describe('PkiService', () => {
   });
 
   function dataDirectory(): string {
-    const directory = mkdtempSync(join(tmpdir(), 'pcs-edge-pki-'));
+    const directory = mkdtempSync(join(tmpdir(), 'dts-edge-pki-'));
     directories.push(directory);
     return directory;
   }
@@ -138,14 +138,14 @@ describe('PkiService', () => {
     const challenge = 'A'.repeat(43);
     for (const anchor of [pki.authorityFingerprint, pki.serverFingerprint]) {
       const proof = await key.sign(
-        `PCS-ENROLLMENT-RESUME-V1\n${requestId}\n${challenge}\n${anchor}`,
+        `DTS-ENROLLMENT-RESUME-V1\n${requestId}\n${challenge}\n${anchor}`,
       );
       expect(
         pki.verifyResumeProof(spki, requestId, challenge, Buffer.from(proof, 'base64url')),
       ).toBe(true);
     }
     const wrong = await key.sign(
-      `PCS-ENROLLMENT-RESUME-V1\n${requestId}\n${challenge}\n${'0'.repeat(64)}`,
+      `DTS-ENROLLMENT-RESUME-V1\n${requestId}\n${challenge}\n${'0'.repeat(64)}`,
     );
     expect(pki.verifyResumeProof(spki, requestId, challenge, Buffer.from(wrong, 'base64url'))).toBe(
       false,
@@ -155,7 +155,7 @@ describe('PkiService', () => {
       format: 'der',
     });
     const proof = await key.sign(
-      `PCS-ENROLLMENT-RESUME-V1\n${requestId}\n${challenge}\n${pki.authorityFingerprint}`,
+      `DTS-ENROLLMENT-RESUME-V1\n${requestId}\n${challenge}\n${pki.authorityFingerprint}`,
     );
     expect(
       pki.verifyResumeProof(other, requestId, challenge, Buffer.from(proof, 'base64url')),

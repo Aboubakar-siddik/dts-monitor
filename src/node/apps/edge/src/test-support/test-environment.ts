@@ -33,7 +33,7 @@ export function loadRepositoryEnv(): void {
   let directory = resolve(__dirname);
   for (let depth = 0; depth < 8; depth += 1) {
     const candidate = join(directory, '.env');
-    if (existsSync(candidate) && existsSync(join(directory, 'PcSentinel.slnx'))) {
+    if (existsSync(candidate) && existsSync(join(directory, 'DtsMonitor.slnx'))) {
       process.loadEnvFile(candidate);
       return;
     }
@@ -45,8 +45,8 @@ loadRepositoryEnv();
 
 /** Indique si la base de développement est configurée (sinon les tests d'intégration sont ignorés, avec message). */
 export const databaseConfigured =
-  typeof process.env.PC_SENTINEL_DB_OWNER_PASSWORD === 'string' &&
-  typeof process.env.PC_SENTINEL_DB_APP_PASSWORD === 'string';
+  typeof process.env.DTS_MONITOR_DB_OWNER_PASSWORD === 'string' &&
+  typeof process.env.DTS_MONITOR_DB_APP_PASSWORD === 'string';
 
 /** Environnement isolé : schéma PostgreSQL unique et dossier de données temporaire, supprimés à la fin. */
 export interface TestEnvironment {
@@ -56,21 +56,24 @@ export interface TestEnvironment {
 
 export function createTestEnvironment(): TestEnvironment {
   const schema = `edge_test_${randomBytes(6).toString('hex')}`;
-  const dataDirectory = mkdtempSync(join(tmpdir(), 'pcs-edge-test-'));
+  const dataDirectory = mkdtempSync(join(tmpdir(), 'dts-edge-test-'));
   const config: EdgeConfig = {
     dataDirectory,
     database: {
-      host: process.env.PC_SENTINEL_DB_HOST ?? '127.0.0.1',
+      host: process.env.DTS_MONITOR_DB_HOST ?? '127.0.0.1',
       port: Number(
-        process.env.PC_SENTINEL_DB_PORT ?? process.env.PC_SENTINEL_DB_LOCAL_PORT ?? 5432,
+        process.env.DTS_MONITOR_DB_PORT ?? process.env.DTS_MONITOR_DB_LOCAL_PORT ?? 5432,
       ),
-      name: process.env.PC_SENTINEL_DB_NAME ?? 'pc_sentinel_dev',
+      name: process.env.DTS_MONITOR_DB_NAME ?? 'dts_monitor_dev',
       schema,
       owner: {
-        user: 'pc_sentinel_owner',
-        password: process.env.PC_SENTINEL_DB_OWNER_PASSWORD ?? '',
+        user: process.env.DTS_MONITOR_DB_OWNER_USER ?? 'dts_monitor_owner',
+        password: process.env.DTS_MONITOR_DB_OWNER_PASSWORD ?? '',
       },
-      app: { user: 'pc_sentinel_app', password: process.env.PC_SENTINEL_DB_APP_PASSWORD ?? '' },
+      app: {
+        user: process.env.DTS_MONITOR_DB_APP_USER ?? 'dts_monitor_app',
+        password: process.env.DTS_MONITOR_DB_APP_PASSWORD ?? '',
+      },
     },
     agentEndpoint: { host: '127.0.0.1', port: 0 },
     adminEndpoint: { port: 0 },

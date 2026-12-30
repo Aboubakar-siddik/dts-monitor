@@ -1,4 +1,4 @@
-// PC Sentinel — préparation du paquet du serveur local pour l'installateur Windows (ADR 0012, G5).
+// DTS Monitor — préparation du paquet du serveur local pour l'installateur Windows (ADR 0012, G5).
 //
 // Produit <sortie>/node (node.exe officiel vérifié + licence) et <sortie>/app (serveur compilé, dépendances de
 // production, contrat, migrations). Usage : node tools/edge/prepare-edge-payload.mjs [--output <dossier>]
@@ -97,7 +97,7 @@ function prepareApplication(target) {
   const edge = join(root, 'src', 'node', 'apps', 'edge');
   step('compilation du serveur');
   rmSync(join(edge, 'dist'), { recursive: true, force: true });
-  run('npm', ['run', 'build', '--workspace', '@pc-sentinel/edge'], { cwd: root });
+  run('npm', ['run', 'build', '--workspace', '@dts-monitor/edge'], { cwd: root });
 
   const manifest = JSON.parse(readFileSync(join(edge, 'package.json'), 'utf8'));
   mkdirSync(target, { recursive: true });
@@ -107,8 +107,8 @@ function prepareApplication(target) {
     filter: (source) => !source.endsWith('.md'),
   });
   cpSync(
-    join(root, 'contracts', 'openapi', 'pc-sentinel.openapi.json'),
-    join(target, 'resources', 'pc-sentinel.openapi.json'),
+    join(root, 'contracts', 'openapi', 'dts-monitor.openapi.json'),
+    join(target, 'resources', 'dts-monitor.openapi.json'),
   );
   writeFileSync(
     join(target, 'package.json'),

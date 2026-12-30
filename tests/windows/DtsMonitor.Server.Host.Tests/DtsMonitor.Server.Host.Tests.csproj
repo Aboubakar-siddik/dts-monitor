@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>DtsMonitor.Server.Host.Tests</RootNamespace>
+    <!-- Tests : pas de documentation XML exigée (CS1591) ; noms de tests lisibles avec des tirets bas (CA1707). -->
+    <NoWarn>$(NoWarn);CS1591;CA1707</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\windows\DtsMonitor.Server.Host\DtsMonitor.Server.Host.csproj" />
+    <ProjectReference Include="..\..\..\src\windows\DtsMonitor.Server.Common\DtsMonitor.Server.Common.csproj" />
+  </ItemGroup>
+
+</Project>

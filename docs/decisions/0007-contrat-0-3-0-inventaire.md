@@ -6,7 +6,7 @@
 
 ## Contexte
 
-La tâche 4.4 (`docs/phase-04/PC-Sentinel-4.4-Inventaire.md`) a montré que le contrat 0.2.0 ne permettait pas de transmettre deux informations demandées par le cahier des charges : le nom du PC et les caractéristiques propres à chaque catégorie de composant (cœurs, threads, fréquence, type de disque, passerelle, DNS…). L’agent les collectait sans pouvoir les envoyer.
+La tâche 4.4 (`docs/phase-04/DTS-Monitor-4.4-Inventaire.md`) a montré que le contrat 0.2.0 ne permettait pas de transmettre deux informations demandées par le cahier des charges : le nom du PC et les caractéristiques propres à chaque catégorie de composant (cœurs, threads, fréquence, type de disque, passerelle, DNS…). L’agent les collectait sans pouvoir les envoyer.
 
 ## Décision
 
@@ -19,6 +19,6 @@ Le contrat passe en version **0.3.0** (ajouts compatibles : un émetteur 0.2.0 r
 
 ## Conséquences
 
-- Modèles C# (`PcSentinel.Contracts`), conversion de l’agent, exemples de référence et types TypeScript régénérés ; cas Ajv ajoutés pour les clés mal formées, le dépassement de 20 attributs et les valeurs vides.
-- Dictionnaire `docs/phase-02/PC-Sentinel-2.12-Dictionnaire-revise.xlsx` : colonne `Edge.inventaire.nom_hote` (texte, facultative). Les attributs sont stockés dans la colonne existante `Edge.composant.attributs`.
+- Modèles C# (`DtsMonitor.Contracts`), conversion de l’agent, exemples de référence et types TypeScript régénérés ; cas Ajv ajoutés pour les clés mal formées, le dépassement de 20 attributs et les valeurs vides.
+- Dictionnaire `docs/phase-02/DTS-Monitor-2.12-Dictionnaire-revise.xlsx` : colonne `Edge.inventaire.nom_hote` (texte, facultative). Les attributs sont stockés dans la colonne existante `Edge.composant.attributs`.
 - Les valeurs numériques des attributs sont transmises en texte ; leur interprétation (unités, tri) relève du serveur local et sera définie en phase 5.

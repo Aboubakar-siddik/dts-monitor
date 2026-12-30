@@ -1,0 +1,67 @@
+<UserControl x:Class="DtsMonitor.ServerManager.Desktop.Views.RulesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:ClassModifier="internal"
+             x:Name="Root">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,28" MaxWidth="820" HorizontalAlignment="Left">
+            <TextBlock Text="Règles d'alerte" Style="{StaticResource PageTitle}" />
+            <Border Style="{StaticResource Banner}" Background="#EEF1F4">
+                <TextBlock TextWrapping="Wrap" Foreground="#57606A"
+                           Text="Une alerte s'ouvre quand toutes les mesures reçues dépassent le seuil pendant toute la durée (avec au moins 60 % des mesures attendues) ; elle se rétablit au seuil de retour. Une mesure manquante ne déclenche ni ne ferme rien. Chaque enregistrement crée une nouvelle version de la règle." />
+            </Border>
+            <TextBlock Text="{Binding Message}" Foreground="#9A6700" TextWrapping="Wrap" Margin="0,0,0,12"
+                       Visibility="{Binding Message, Converter={StaticResource EmptyToCollapsed}}" />
+            <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel>
+                                    <CheckBox DockPanel.Dock="Right" Content="Activée" IsChecked="{Binding Enabled}" VerticalAlignment="Center"
+                                              Foreground="{StaticResource TextPrimary}" />
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource SectionTitle}" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding Description}" Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                <WrapPanel>
+                                    <StackPanel Width="200" Margin="0,0,16,0" Visibility="{Binding IsMeasurement, Converter={StaticResource EmptyToCollapsed}}">
+                                        <TextBlock Foreground="{StaticResource TextPrimary}"><Run Text="{Binding OpenLabel, Mode=OneWay}" /></TextBlock>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding UnitLabel}" VerticalAlignment="Center" Margin="6,0,0,8" Foreground="{StaticResource TextSecondary}" />
+                                            <TextBox Text="{Binding OpenThreshold, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                    <StackPanel Width="200" Margin="0,0,16,0" Visibility="{Binding IsMeasurement, Converter={StaticResource EmptyToCollapsed}}">
+                                        <TextBlock Foreground="{StaticResource TextPrimary}"><Run Text="{Binding RecoveryLabel, Mode=OneWay}" /></TextBlock>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding UnitLabel}" VerticalAlignment="Center" Margin="6,0,0,8" Foreground="{StaticResource TextSecondary}" />
+                                            <TextBox Text="{Binding RecoveryThreshold, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                    <StackPanel Width="120" Margin="0,0,16,0">
+                                        <TextBlock Text="Durée (min)" Foreground="{StaticResource TextPrimary}" />
+                                        <TextBox Text="{Binding HoldMinutes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" />
+                                    </StackPanel>
+                                    <StackPanel Width="120" Margin="0,0,16,0" Visibility="{Binding IsMeasurement, Converter={StaticResource EmptyToCollapsed}}">
+                                        <TextBlock Text="Retour (min)" Foreground="{StaticResource TextPrimary}" />
+                                        <TextBox Text="{Binding RecoveryMinutes, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" />
+                                    </StackPanel>
+                                    <StackPanel Width="130" Margin="0,0,16,0">
+                                        <TextBlock Text="Gravité" Foreground="{StaticResource TextPrimary}" />
+                                        <ComboBox ItemsSource="{Binding DataContext.Severities, ElementName=Root}" SelectedValue="{Binding Severity}"
+                                                  SelectedValuePath="Code" DisplayMemberPath="Label" Padding="8,5" Margin="0,4,0,12" />
+                                    </StackPanel>
+                                </WrapPanel>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Enregistrer" Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding DataContext.SaveCommand, ElementName=Root}" CommandParameter="{Binding}" />
+                                    <TextBlock Text="{Binding VersionLabel}" Style="{StaticResource Secondary}" FontSize="12" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

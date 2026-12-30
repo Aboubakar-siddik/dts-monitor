@@ -76,7 +76,7 @@ export async function migrate(
     database: config.name,
     user: config.owner.user,
     password: config.owner.password,
-    application_name: 'pc-sentinel-edge-migrations',
+    application_name: 'dts-monitor-edge-migrations',
     connectionTimeoutMillis: 5_000,
   });
   await client.connect();

@@ -26,7 +26,7 @@ export interface ProblemBody {
 }
 
 /** Préfixe des types d'erreur (URI stable, non résolue). */
-const TYPE_PREFIX = 'https://pc-sentinel.local/problems/';
+const TYPE_PREFIX = 'https://dts-monitor.local/problems/';
 
 /** Construit le corps d'une erreur ; titre et détail sont tronqués aux longueurs du contrat. */
 export function problemBody(

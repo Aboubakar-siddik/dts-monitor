@@ -216,7 +216,7 @@ function client(
     password,
     database,
     connectionTimeoutMillis: 8_000,
-    application_name: 'pc-sentinel-edge-provision',
+    application_name: 'dts-monitor-edge-provision',
   });
 }
 

@@ -1,9 +1,9 @@
 {
-  "name": "@pc-sentinel/edge",
-  "version": "0.5.4",
+  "name": "@dts-monitor/edge",
+  "version": "0.5.5",
   "private": true,
   "type": "commonjs",
-  "description": "PC Sentinel — serveur local (NestJS) : enrôlement, opérations des agents, administration locale.",
+  "description": "DTS Monitor — serveur local (NestJS) : enrôlement, opérations des agents, administration locale.",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

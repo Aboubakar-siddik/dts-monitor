@@ -1,0 +1,36 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <!--
+    Installateur MSI de DTS Monitor Agent (WiX Toolset 5, licence MS-RL ; ADR 0010).
+    Construction : dotnet build deploy/windows-agent/DtsMonitor.Agent.Installer.wixproj -c Release
+    Le service et l'interface sont publiés de façon autonome (aucun runtime .NET à installer sur les postes).
+  -->
+  <PropertyGroup>
+    <ProductVersion>0.4.14</ProductVersion>
+    <OutputName>DtsMonitor-Agent-$(ProductVersion)-x64</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <Cultures>fr-FR</Cultures>
+    <PayloadDir>$(MSBuildProjectDirectory)\obj\payload\</PayloadDir>
+    <ServicePayload>$(PayloadDir)Service</ServicePayload>
+    <InterfacePayload>$(PayloadDir)Interface</InterfacePayload>
+    <RepositoryRoot>$(MSBuildProjectDirectory)\..\..\</RepositoryRoot>
+    <!-- Faux positifs pour un paquet « par machine » : raccourci du menu Démarrer commun (ICE38, ICE43, ICE57) ;
+         bibliothèques du runtime .NET versionnées sans langue (ICE60). -->
+    <SuppressIces>ICE38;ICE43;ICE57;ICE60</SuppressIces>
+    <DefineConstants>ServiceDir=$(ServicePayload)\;InterfaceDir=$(InterfacePayload)\;ProductVersion=$(ProductVersion);AssetsDir=$(RepositoryRoot)src\windows\DtsMonitor.Agent.Desktop\Assets\</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" />
+    <PackageReference Include="WixToolset.Util.wixext" />
+  </ItemGroup>
+
+  <!-- Publication autonome du service et de l'interface dans deux dossiers distincts : chacun garde exactement
+       ses bibliothèques (l'interface embarque des versions « bureau » de certaines bibliothèques du runtime). -->
+  <Target Name="PublishAgentPayload" BeforeTargets="BeforeBuild">
+    <RemoveDir Directories="$(PayloadDir)" />
+    <Exec Command="dotnet publish &quot;$(RepositoryRoot)src\windows\DtsMonitor.Agent.Service\DtsMonitor.Agent.Service.csproj&quot; --configuration Release --runtime win-x64 --self-contained true --output &quot;$(ServicePayload)&quot; --nologo" />
+    <Exec Command="dotnet publish &quot;$(RepositoryRoot)src\windows\DtsMonitor.Agent.Desktop\DtsMonitor.Agent.Desktop.csproj&quot; --configuration Release --runtime win-x64 --self-contained true --output &quot;$(InterfacePayload)&quot; --nologo" />
+  </Target>
+
+</Project>

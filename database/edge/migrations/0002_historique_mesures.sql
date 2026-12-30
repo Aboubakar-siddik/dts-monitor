@@ -1,4 +1,4 @@
--- PC Sentinel · serveur local · migration 0002 : historique des mesures (ADR 0013, lot 5.3).
+-- DTS Monitor · serveur local · migration 0002 : historique des mesures (ADR 0013, lot 5.3).
 -- observation partitionnée par jour (UTC) ; agregat (dictionnaire 2.12) partitionnée par mois ; etat_traitement (S4).
 -- Les partitions sont ensuite créées à l'avance et supprimées au-delà de la conservation par le serveur (rôle propriétaire).
 

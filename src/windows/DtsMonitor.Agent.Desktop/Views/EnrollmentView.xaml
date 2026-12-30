@@ -1,0 +1,66 @@
+<UserControl x:Class="DtsMonitor.Agent.Desktop.Views.EnrollmentView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:ClassModifier="internal">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,28" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Enrôlement du poste" Style="{StaticResource PageTitle}" />
+
+            <Border Style="{StaticResource Banner}" Background="#FFF4D6"
+                    Visibility="{Binding IsAdministrator, Converter={StaticResource EmptyToCollapsed}, ConverterParameter=Invert}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Relancer en administrateur" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding RelaunchAsAdministratorCommand}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock TextWrapping="Wrap" Foreground="#9A6700" VerticalAlignment="Center"
+                               Text="L'enrôlement est réservé aux administrateurs du poste. Windows vous demandera de confirmer." />
+                </DockPanel>
+            </Border>
+
+            <Border Style="{StaticResource Banner}" Background="#EEF1F4"
+                    Visibility="{Binding CurrentInstallation, Converter={StaticResource EmptyToCollapsed}}">
+                <TextBlock Text="{Binding CurrentInstallation}" TextWrapping="Wrap" Foreground="#57606A" />
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="1. Serveur local" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Style="{StaticResource Secondary}"
+                               Text="Saisissez l'adresse et l'empreinte affichées par le gestionnaire du serveur. Le service vérifie le certificat du serveur avant toute saisie du code." />
+                    <TextBlock Text="Adresse du serveur" Margin="0,12,0,0" Foreground="{StaticResource TextPrimary}" />
+                    <TextBox Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}"
+                             ToolTip="Par exemple : 192.168.1.10:8443" />
+                    <TextBlock Text="Empreinte SHA-256 du serveur" Foreground="{StaticResource TextPrimary}" />
+                    <TextBox Text="{Binding Fingerprint, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}"
+                             FontFamily="Consolas" TextWrapping="Wrap" ToolTip="64 caractères hexadécimaux ; les « : » et espaces sont acceptés" />
+                    <Button Content="Vérifier le serveur" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
+                            Command="{Binding CheckServerCommand}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Visibility="{Binding IsServerVerified, Converter={StaticResource EmptyToCollapsed}}">
+                <StackPanel>
+                    <TextBlock Text="2. Code d'enrôlement" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Style="{StaticResource Secondary}"
+                               Text="Code temporaire généré par le gestionnaire du serveur (usage unique). Il n'est pas conservé sur ce poste." />
+                    <TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" FontFamily="Consolas" Margin="0,12,0,12" />
+                    <Button Content="Enrôler ce poste" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                            Command="{Binding EnrollCommand}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Visibility="{Binding HasPendingRequest, Converter={StaticResource EmptyToCollapsed}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Reprendre maintenant" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding ResumeCommand}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Style="{StaticResource Secondary}" VerticalAlignment="Center"
+                               Text="Une demande d'enrôlement attend la réponse du serveur ; elle est reprise automatiquement toutes les 15 minutes." />
+                </DockPanel>
+            </Border>
+
+            <Border Style="{StaticResource Banner}" Background="{Binding ResultSeverity, Converter={StaticResource SeverityBrush}, ConverterParameter=Soft}"
+                    Visibility="{Binding Result, Converter={StaticResource EmptyToCollapsed}}">
+                <TextBlock Text="{Binding Result}" TextWrapping="Wrap" Foreground="{Binding ResultSeverity, Converter={StaticResource SeverityBrush}}" />
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,14 +1,16 @@
-# PC Sentinel
+# DTS Monitor
 
 Plateforme de supervision, d’inventaire et de maintenance des ordinateurs Windows, avec serveur local autonome et Cloud facultatif.
 
-> **État : préparation technique terminée (phase 3.7).** Les projets compilent et sont testés depuis un clone neuf ; bases de développement prêtes. Aucune fonctionnalité métier n’est encore développée.
+![DTS Monitor](assets/brand/dts-monitor-256.png)
+
+> **État : phase 5 (serveur local) en cours.** Agent Windows 0.4.14 (collecte, inventaire, enrôlement, veille), serveur local 0.5.5 (installateur Windows, gestionnaire graphique, historique, présence et alertes). Le projet s’appelait « PC Sentinel » jusqu’au 30/12/2026 (voir ADR 0015).
 
 ## Démarrage
 
 ```powershell
-dotnet build PcSentinel.slnx          # Composants Windows
-dotnet test --solution PcSentinel.slnx
+dotnet build DtsMonitor.slnx          # Composants Windows
+dotnet test --solution DtsMonitor.slnx
 
 npm install                           # Node.js 26 requis (fichier .node-version)
 npm run typecheck

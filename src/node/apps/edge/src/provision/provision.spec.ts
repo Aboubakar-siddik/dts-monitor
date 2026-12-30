@@ -4,15 +4,15 @@ import { afterAll, describe, expect, it } from 'vitest';
 import '../test-support/test-environment';
 import { type ProvisionRequest, provision } from './provision';
 
-const adminPassword = process.env.PC_SENTINEL_DOCKER_ADMIN_PASSWORD;
-const port = Number(process.env.PC_SENTINEL_DB_DOCKER_PORT ?? 15432);
+const adminPassword = process.env.DTS_MONITOR_DOCKER_ADMIN_PASSWORD;
+const port = Number(process.env.DTS_MONITOR_DB_DOCKER_PORT ?? 15432);
 const suffix = randomBytes(4).toString('hex');
 
 function request(overrides: Partial<ProvisionRequest> = {}): ProvisionRequest {
   return {
     host: '127.0.0.1',
     port,
-    adminUser: 'pc_sentinel_admin',
+    adminUser: 'dts_monitor_admin',
     adminPassword: adminPassword ?? '',
     database: `pcs_prov_${suffix}`,
     ownerUser: `pcs_prov_owner_${suffix}`,
@@ -31,7 +31,7 @@ describe.skipIf(adminPassword === undefined)(
       const admin = new Client({
         host: '127.0.0.1',
         port,
-        user: 'pc_sentinel_admin',
+        user: 'dts_monitor_admin',
         password: adminPassword,
         database: 'postgres',
       });

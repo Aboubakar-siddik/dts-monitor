@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Adaptateurs Windows, SQLite et HTTPS de l’agent. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>DtsMonitor.Agent.Infrastructure</RootNamespace>
+    <!-- Requis par les appels natifs générés (LibraryImport) vers kernel32 et crypt32. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DtsMonitor.Agent.Application\DtsMonitor.Agent.Application.csproj" />
+    <ProjectReference Include="..\DtsMonitor.Agent.Domain\DtsMonitor.Agent.Domain.csproj" />
+    <ProjectReference Include="..\DtsMonitor.Contracts\DtsMonitor.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="System.Management" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DtsMonitor.Agent.Infrastructure.Tests" />
+  </ItemGroup>
+
+</Project>

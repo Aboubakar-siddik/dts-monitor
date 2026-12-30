@@ -1,9 +1,9 @@
 {
-  "name": "@pc-sentinel/cloud",
+  "name": "@dts-monitor/cloud",
   "version": "0.0.0",
   "private": true,
   "type": "commonjs",
-  "description": "PC Sentinel — serveur Cloud (NestJS). Squelette sans fonctionnalité métier.",
+  "description": "DTS Monitor — serveur Cloud (NestJS). Squelette sans fonctionnalité métier.",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

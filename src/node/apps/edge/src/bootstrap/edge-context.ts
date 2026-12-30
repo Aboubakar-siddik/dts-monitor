@@ -34,7 +34,7 @@ export interface EdgeContext {
 export const ADMIN_TOKEN_FILE = 'admin-token';
 
 /**
- * Crée au premier démarrage le serveur, l'organisation, le site (préfixe PCS), le groupe « Postes », le périmètre
+ * Crée au premier démarrage le serveur, l'organisation, le site (préfixe DTS), le groupe « Postes », le périmètre
  * de l'organisation et la politique révision 1 ; les relit ensuite. Idempotent et protégé par verrou consultatif.
  */
 export async function ensureEdgeContext(database: Database, now: Date): Promise<EdgeContext> {
@@ -82,7 +82,7 @@ export async function ensureEdgeContext(database: Database, now: Date): Promise<
       )
     ).rows[0];
     if (site === undefined) {
-      site = { id: randomUUID(), nom: 'Site principal', prefixe: 'PCS' };
+      site = { id: randomUUID(), nom: 'Site principal', prefixe: 'DTS' };
       await client.query(
         'INSERT INTO site (org_id, id, serveur_id, prefixe, nom, fuseau) VALUES ($1, $2, $3, $4, $5, $6)',
         [orgId, site.id, server.id, site.prefixe, site.nom, localTimeZone()],

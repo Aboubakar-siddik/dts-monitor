@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Règles du poste, sans dépendance à Windows, au stockage ou au réseau. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DtsMonitor.Agent.Domain</RootNamespace>
+  </PropertyGroup>
+
+</Project>

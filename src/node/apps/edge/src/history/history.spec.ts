@@ -44,7 +44,7 @@ async function partitionsOf(environment: TestEnvironment, parent: string): Promi
 describe.skipIf(!databaseConfigured)('historique : migration 0002 et partitions', () => {
   it('convertit observation en table partitionnée sans perdre les mesures de la 0001', async () => {
     const environment = createTestEnvironment();
-    const onlyFirst = mkdtempSync(join(tmpdir(), 'pcs-edge-0001-'));
+    const onlyFirst = mkdtempSync(join(tmpdir(), 'dts-edge-0001-'));
     try {
       copyFileSync(
         join(defaultMigrationsDirectory(), '0001_serveur_minimal.sql'),

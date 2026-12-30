@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Gestionnaire graphique du serveur local (ADR 0012, G9) : assistant, état, enrôlement, postes, journal.
+       Exécuté en administrateur ; aucun accès direct à PostgreSQL (préparation de la base confiée au serveur). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>DtsMonitor.ServerManager.Desktop</RootNamespace>
+    <AssemblyName>DtsMonitor.ServerManager.Desktop</AssemblyName>
+    <ApplicationIcon>Assets\dts-monitor.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.5.5</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DtsMonitor.Server.Common\DtsMonitor.Server.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\dts-monitor.ico" />
+    <Resource Include="Assets\dts-monitor-64.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DtsMonitor.ServerManager.Desktop.Tests" />
+  </ItemGroup>
+
+</Project>

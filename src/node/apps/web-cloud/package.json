@@ -1,9 +1,9 @@
 {
-  "name": "@pc-sentinel/web-cloud",
+  "name": "@dts-monitor/web-cloud",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "PC Sentinel — Console centrale (React). Squelette sans fonctionnalité.",
+  "description": "DTS Monitor — Console centrale (React). Squelette sans fonctionnalité.",
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",

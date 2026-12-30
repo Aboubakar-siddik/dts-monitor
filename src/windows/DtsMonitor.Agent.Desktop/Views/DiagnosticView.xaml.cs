@@ -1,0 +1,10 @@
+namespace DtsMonitor.Agent.Desktop.Views;
+
+/// <summary>Vue liée à son modèle de vue par le gabarit de la fenêtre principale.</summary>
+internal sealed partial class DiagnosticView
+{
+    public DiagnosticView()
+    {
+        InitializeComponent();
+    }
+}

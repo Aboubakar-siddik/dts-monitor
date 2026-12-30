@@ -1,4 +1,4 @@
-// Analyse statique des espaces de travail TypeScript de PC Sentinel.
+// Analyse statique des espaces de travail TypeScript de DTS Monitor.
 import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';

@@ -136,7 +136,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
       );
       expect(rows).toEqual([
         {
-          prefixe: 'PCS',
+          prefixe: 'DTS',
           version: '1',
           parametres: { heartbeatSeconds: 30, sampleSeconds: 60, inventoryHours: 24 },
         },
@@ -185,7 +185,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
       expect(response.status).toBe(200);
       expect(response.body).toMatchObject({
         server: { version: '0.5.3', contractVersion: '0.5.0' },
-        site: { prefix: 'PCS' },
+        site: { prefix: 'DTS' },
         trust: { authorityFingerprint: server.runtime.pki.authorityFingerprint },
         database: { reachable: true, schemaVersion: 3 },
       });
@@ -221,7 +221,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
   describe('enrôlement', () => {
     it('enrôle un poste : numéro de parc, certificat de 120 jours émis par l’autorité, politique initiale', async () => {
       const enrolled = await enroll();
-      expect(enrolled.assetNumber).toMatch(/^PCS-PC-\d{4}$/);
+      expect(enrolled.assetNumber).toMatch(/^DTS-PC-\d{4}$/);
       const certificate = firstCertificate(enrolled.identity.cert);
       expect(certificate.subject).toBe(`CN=${enrolled.installationId}`);
       expect(await certificate.verify({ publicKey: server.runtime.pki.authority.publicKey })).toBe(
@@ -338,7 +338,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
       expectContract(challengeResponse, 201, 'Challenge');
       const { challenge } = challengeResponse.body as { challenge: string };
       const proof = await enrolled.key.sign(
-        `PCS-ENROLLMENT-RESUME-V1\n${enrolled.requestId}\n${challenge}\n${server.runtime.pki.authorityFingerprint}`,
+        `DTS-ENROLLMENT-RESUME-V1\n${enrolled.requestId}\n${challenge}\n${server.runtime.pki.authorityFingerprint}`,
       );
       const resumed = await agent('POST', '/edge/v1/enrollments/resume', {
         body: { requestId: enrolled.requestId, challenge, proof },
@@ -372,7 +372,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
       const forged = await (
         await TestKey.create()
       ).sign(
-        `PCS-ENROLLMENT-RESUME-V1\n${enrolled.requestId}\n${challenge}\n${server.runtime.pki.authorityFingerprint}`,
+        `DTS-ENROLLMENT-RESUME-V1\n${enrolled.requestId}\n${challenge}\n${server.runtime.pki.authorityFingerprint}`,
       );
       expectProblem(
         await agent('POST', '/edge/v1/enrollments/resume', {
@@ -384,7 +384,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
       const late = await issue();
       clock.advance(3 * 60_000);
       const proof = await enrolled.key.sign(
-        `PCS-ENROLLMENT-RESUME-V1\n${enrolled.requestId}\n${late}\n${server.runtime.pki.authorityFingerprint}`,
+        `DTS-ENROLLMENT-RESUME-V1\n${enrolled.requestId}\n${late}\n${server.runtime.pki.authorityFingerprint}`,
       );
       expectProblem(
         await agent('POST', '/edge/v1/enrollments/resume', {
@@ -606,7 +606,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
                       health: 'normal',
                     },
                     { kind: 'software', label: '7-Zip', version: '24.08' },
-                    { kind: 'service', label: 'PcSentinelAgent' },
+                    { kind: 'service', label: 'DtsMonitorAgent' },
                   ],
                 },
               },
@@ -647,7 +647,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
         },
       ]);
       expect(body.inventory.software).toEqual([
-        { kind: 'service', name: 'PcSentinelAgent', version: null },
+        { kind: 'service', name: 'DtsMonitorAgent', version: null },
         { kind: 'software', name: '7-Zip', version: '24.08' },
       ]);
       expect(body.latestMeasurements.map((item) => [item.metric, item.value])).toEqual([
@@ -729,7 +729,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
         ).body as { challenge: string }
       ).challenge;
       const firstKeyProof = await enrolled.key.sign(
-        `PCS-ENROLLMENT-RESUME-V1\n${enrolled.requestId}\n${challenge}\n${server.runtime.pki.authorityFingerprint}`,
+        `DTS-ENROLLMENT-RESUME-V1\n${enrolled.requestId}\n${challenge}\n${server.runtime.pki.authorityFingerprint}`,
       );
       // La clé courante n'est plus celle de la demande (renouvelée) : la preuve est refusée avant même la révocation.
       expectProblem(
@@ -773,7 +773,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
         ).body as { challenge: string }
       ).challenge;
       const proof = await other.key.sign(
-        `PCS-ENROLLMENT-RESUME-V1\n${other.requestId}\n${challenge}\n${server.runtime.pki.authorityFingerprint}`,
+        `DTS-ENROLLMENT-RESUME-V1\n${other.requestId}\n${challenge}\n${server.runtime.pki.authorityFingerprint}`,
       );
       expectProblem(
         await agent('POST', '/edge/v1/enrollments/resume', {
@@ -825,7 +825,7 @@ describe.skipIf(!databaseConfigured)('redémarrage et migrations', () => {
 
   it('refuse de démarrer si une migration appliquée a été modifiée ou si la numérotation est discontinue', async () => {
     const environment = createTestEnvironment();
-    const directory = mkdtempSync(join(tmpdir(), 'pcs-edge-migrations-'));
+    const directory = mkdtempSync(join(tmpdir(), 'dts-edge-migrations-'));
     try {
       cpSync(defaultMigrationsDirectory(), directory, { recursive: true });
       await migrate(environment.config.database, directory);

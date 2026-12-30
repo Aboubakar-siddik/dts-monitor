@@ -52,9 +52,9 @@ export class EdgeConfigError extends Error {
 /** Dossier de données par défaut selon le système. */
 export function defaultDataDirectory(env: NodeJS.ProcessEnv = process.env): string {
   if (process.platform === 'win32') {
-    return join(env.ProgramData ?? 'C:\\ProgramData', 'PcSentinel', 'Edge');
+    return join(env.ProgramData ?? 'C:\\ProgramData', 'DtsMonitor', 'Edge');
   }
-  return '/var/lib/pc-sentinel/edge';
+  return '/var/lib/dts-monitor/edge';
 }
 
 interface ConfigFile {
@@ -69,34 +69,34 @@ interface ConfigFile {
 
 /**
  * Charge la configuration : fichier `edge-config.json` du dossier de données, puis variables d'environnement
- * `PC_SENTINEL_*` qui le remplacent. Toute valeur manquante ou invalide arrête le démarrage avec un message clair.
+ * `DTS_MONITOR_*` qui le remplacent. Toute valeur manquante ou invalide arrête le démarrage avec un message clair.
  */
 export function loadEdgeConfig(env: NodeJS.ProcessEnv = process.env): EdgeConfig {
-  const dataDirectory = env.PC_SENTINEL_EDGE_DATA_DIR?.trim() || defaultDataDirectory(env);
+  const dataDirectory = env.DTS_MONITOR_EDGE_DATA_DIR?.trim() || defaultDataDirectory(env);
   const file = readConfigFile(join(dataDirectory, CONFIG_FILE_NAME));
 
   const database: DatabaseConfig = {
-    host: text(env.PC_SENTINEL_DB_HOST ?? file.database?.host ?? '127.0.0.1', 'hôte PostgreSQL'),
-    port: port(env.PC_SENTINEL_DB_PORT ?? file.database?.port ?? 5432, 'port PostgreSQL'),
-    name: identifier(env.PC_SENTINEL_DB_NAME ?? file.database?.name, 'nom de la base'),
-    schema: identifier(env.PC_SENTINEL_DB_SCHEMA ?? file.database?.schema ?? 'edge', 'schéma'),
+    host: text(env.DTS_MONITOR_DB_HOST ?? file.database?.host ?? '127.0.0.1', 'hôte PostgreSQL'),
+    port: port(env.DTS_MONITOR_DB_PORT ?? file.database?.port ?? 5432, 'port PostgreSQL'),
+    name: identifier(env.DTS_MONITOR_DB_NAME ?? file.database?.name, 'nom de la base'),
+    schema: identifier(env.DTS_MONITOR_DB_SCHEMA ?? file.database?.schema ?? 'edge', 'schéma'),
     owner: {
       user: identifier(
-        env.PC_SENTINEL_DB_OWNER_USER ?? file.database?.owner?.user ?? 'pc_sentinel_owner',
+        env.DTS_MONITOR_DB_OWNER_USER ?? file.database?.owner?.user ?? 'dts_monitor_owner',
         'rôle propriétaire',
       ),
       password: secret(
-        env.PC_SENTINEL_DB_OWNER_PASSWORD ?? file.database?.owner?.password,
+        env.DTS_MONITOR_DB_OWNER_PASSWORD ?? file.database?.owner?.password,
         'mot de passe du rôle propriétaire',
       ),
     },
     app: {
       user: identifier(
-        env.PC_SENTINEL_DB_APP_USER ?? file.database?.app?.user ?? 'pc_sentinel_app',
+        env.DTS_MONITOR_DB_APP_USER ?? file.database?.app?.user ?? 'dts_monitor_app',
         'rôle applicatif',
       ),
       password: secret(
-        env.PC_SENTINEL_DB_APP_PASSWORD ?? file.database?.app?.password,
+        env.DTS_MONITOR_DB_APP_PASSWORD ?? file.database?.app?.password,
         'mot de passe du rôle applicatif',
       ),
     },
@@ -107,23 +107,23 @@ export function loadEdgeConfig(env: NodeJS.ProcessEnv = process.env): EdgeConfig
     database,
     agentEndpoint: {
       host: text(
-        env.PC_SENTINEL_EDGE_AGENT_HOST ?? file.agentEndpoint?.host ?? '0.0.0.0',
+        env.DTS_MONITOR_EDGE_AGENT_HOST ?? file.agentEndpoint?.host ?? '0.0.0.0',
         'adresse d’écoute',
       ),
       port: port(
-        env.PC_SENTINEL_EDGE_AGENT_PORT ?? file.agentEndpoint?.port ?? DEFAULT_AGENT_PORT,
+        env.DTS_MONITOR_EDGE_AGENT_PORT ?? file.agentEndpoint?.port ?? DEFAULT_AGENT_PORT,
         'port des agents',
       ),
     },
     adminEndpoint: {
       port: port(
-        env.PC_SENTINEL_EDGE_ADMIN_PORT ?? file.adminEndpoint?.port ?? DEFAULT_ADMIN_PORT,
+        env.DTS_MONITOR_EDGE_ADMIN_PORT ?? file.adminEndpoint?.port ?? DEFAULT_ADMIN_PORT,
         'port d’administration',
       ),
     },
     history: {
       retentionDays: retention(
-        env.PC_SENTINEL_EDGE_RETENTION_DAYS ?? file.retentionDays ?? RETENTION_DAYS.default,
+        env.DTS_MONITOR_EDGE_RETENTION_DAYS ?? file.retentionDays ?? RETENTION_DAYS.default,
       ),
     },
   };

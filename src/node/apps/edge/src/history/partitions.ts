@@ -46,7 +46,7 @@ export async function maintainPartitions(
     database: config.name,
     user: config.owner.user,
     password: config.owner.password,
-    application_name: 'pc-sentinel-edge-partitions',
+    application_name: 'dts-monitor-edge-partitions',
     connectionTimeoutMillis: 5_000,
   });
   const created: string[] = [];

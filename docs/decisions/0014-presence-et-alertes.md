@@ -3,7 +3,7 @@
 - **Statut :** acceptée
 - **Date :** 2026-12-29
 - **Validée par :** porteur du projet
-- **Conception :** `docs/phase-05/PC-Sentinel-5.4-Conception-presence-et-alertes.md`
+- **Conception :** `docs/phase-05/DTS-Monitor-5.4-Conception-presence-et-alertes.md`
 
 ## Contexte
 

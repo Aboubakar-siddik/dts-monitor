@@ -6,7 +6,7 @@
 
 ## Contexte
 
-Le porteur du projet souhaite que toute la configuration passe par des interfaces graphiques, sans PowerShell, et pouvoir tester PC Sentinel sur un réseau local (un serveur, un ou plusieurs postes supervisés).
+Le porteur du projet souhaite que toute la configuration passe par des interfaces graphiques, sans PowerShell, et pouvoir tester DTS Monitor sur un réseau local (un serveur, un ou plusieurs postes supervisés).
 
 ## Décision
 

@@ -13,7 +13,7 @@ La tâche 4.8 met en œuvre l’enrôlement (A2, A3). Le contrat 0.3.0 ne permet
 
 | Réf. | Décision |
 |---|---|
-| E1 | `POST /edge/v1/enrollments/challenges` délivre un défi aléatoire de 32 octets, à usage unique, valable 2 minutes au plus. `ResumeRequest` porte le défi et une preuve : signature ECDSA P-256 / SHA-256 au format IEEE P1363, en base64url, du texte `PCS-ENROLLMENT-RESUME-V1\n{requestId}\n{challenge}\n{empreinte}` (empreinte SHA-256 en hexadécimal majuscule de l’ancre de confiance utilisée par l’agent). La preuve est liée à la demande, à la clé initiale et au serveur destinataire. |
+| E1 | `POST /edge/v1/enrollments/challenges` délivre un défi aléatoire de 32 octets, à usage unique, valable 2 minutes au plus. `ResumeRequest` porte le défi et une preuve : signature ECDSA P-256 / SHA-256 au format IEEE P1363, en base64url, du texte `DTS-ENROLLMENT-RESUME-V1\n{requestId}\n{challenge}\n{empreinte}` (empreinte SHA-256 en hexadécimal majuscule de l’ancre de confiance utilisée par l’agent). La preuve est liée à la demande, à la clé initiale et au serveur destinataire. |
 | E2 | `POST /edge/v1/agent/certificate` (mTLS) renouvelle le certificat avec une nouvelle clé ; renouvellement à partir de 45 jours avant l’échéance. |
 | E3 | `Enrollment` contient `organizationId` et `edgeId`. |
 | E4 | Demande PKCS#10 en PEM, clé ECDSA P-256 ; certificat en PEM suivi de la chaîne de l’autorité ; codes `AGENT_REVOKED`, `INVITATION_INVALID`, `REQUEST_UNKNOWN`, `CHALLENGE_EXPIRED`, `PROOF_INVALID`. |

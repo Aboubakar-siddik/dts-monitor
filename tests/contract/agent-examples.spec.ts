@@ -8,14 +8,14 @@ type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string
 
 const root = resolve(__dirname, '../..');
 const contract = JSON.parse(
-  readFileSync(resolve(root, 'contracts/openapi/pc-sentinel.openapi.json'), 'utf-8'),
+  readFileSync(resolve(root, 'contracts/openapi/dts-monitor.openapi.json'), 'utf-8'),
 ) as { components: { schemas: Record<string, JsonValue> } };
 const examplesDirectory = resolve(root, 'contracts/examples/agent');
 const manifest = JSON.parse(
   readFileSync(resolve(examplesDirectory, 'manifest.json'), 'utf-8'),
 ) as Record<string, string>;
 
-const SCHEMA_ID = 'urn:pc-sentinel:openapi';
+const SCHEMA_ID = 'urn:dts-monitor:openapi';
 
 function rewriteReferences(value: JsonValue): JsonValue {
   if (Array.isArray(value)) return value.map(rewriteReferences);

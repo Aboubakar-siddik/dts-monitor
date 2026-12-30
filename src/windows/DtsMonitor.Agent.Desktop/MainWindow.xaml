@@ -1,0 +1,11 @@
+<Window x:Class="DtsMonitor.Agent.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:ClassModifier="internal"
+        xmlns:views="clr-namespace:DtsMonitor.Agent.Desktop.Views"
+        Title="DTS Monitor — Agent"
+        Icon="/DtsMonitor.Agent.Desktop;component/Assets/dts-monitor.ico"
+        Width="1000" Height="680" MinWidth="820" MinHeight="520"
+        WindowStartupLocation="CenterScreen">
+    <views:ShellView />
+</Window>

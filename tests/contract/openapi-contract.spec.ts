@@ -8,10 +8,10 @@ type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string
 type JsonObject = { [key: string]: JsonValue };
 
 const contract = JSON.parse(
-  readFileSync(resolve(__dirname, '../../contracts/openapi/pc-sentinel.openapi.json'), 'utf-8'),
+  readFileSync(resolve(__dirname, '../../contracts/openapi/dts-monitor.openapi.json'), 'utf-8'),
 ) as JsonObject & { components: { schemas: Record<string, JsonValue> }; paths: JsonObject };
 
-const SCHEMA_ID = 'urn:pc-sentinel:openapi';
+const SCHEMA_ID = 'urn:dts-monitor:openapi';
 
 /** Réécrit les références OpenAPI vers les définitions JSON Schema du document chargé. */
 function rewriteReferences(value: JsonValue): JsonValue {

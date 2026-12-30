@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Application cliente du poste supervisé : état, diagnostic et enrôlement par le canal local (tâche 4.11). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <!-- Icône de la zone de notification (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>DtsMonitor.Agent.Desktop</RootNamespace>
+    <AssemblyName>DtsMonitor.Agent.Desktop</AssemblyName>
+    <ApplicationIcon>Assets\dts-monitor.ico</ApplicationIcon>
+    <Version>0.4.14</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WPF et Windows Forms coexistent : seuls les espaces de noms WPF sont importés implicitement. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DtsMonitor.Windows.LocalChannel\DtsMonitor.Windows.LocalChannel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\dts-monitor.ico" />
+    <Resource Include="Assets\dts-monitor-64.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DtsMonitor.Agent.Desktop.Tests" />
+  </ItemGroup>
+
+</Project>

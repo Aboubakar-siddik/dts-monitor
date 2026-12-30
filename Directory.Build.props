@@ -1,5 +1,5 @@
 <Project>
-  <!-- Règles communes à tous les projets .NET de PC Sentinel. -->
+  <!-- Règles communes à tous les projets .NET de DTS Monitor. -->
   <PropertyGroup>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -8,8 +8,8 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Deterministic>true</Deterministic>
-    <Company>PC Sentinel</Company>
-    <Product>PC Sentinel</Product>
+    <Company>DTS Monitor</Company>
+    <Product>DTS Monitor</Product>
     <NeutralLanguage>fr-FR</NeutralLanguage>
   </PropertyGroup>
 

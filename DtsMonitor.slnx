@@ -1,0 +1,28 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/windows/DtsMonitor.Agent.Application/DtsMonitor.Agent.Application.csproj" />
+    <Project Path="src/windows/DtsMonitor.Agent.Desktop/DtsMonitor.Agent.Desktop.csproj" />
+    <Project Path="src/windows/DtsMonitor.Agent.Domain/DtsMonitor.Agent.Domain.csproj" />
+    <Project Path="src/windows/DtsMonitor.Agent.Infrastructure/DtsMonitor.Agent.Infrastructure.csproj" />
+    <Project Path="src/windows/DtsMonitor.Agent.Service/DtsMonitor.Agent.Service.csproj" />
+    <Project Path="src/windows/DtsMonitor.Console.Core/DtsMonitor.Console.Core.csproj" />
+    <Project Path="src/windows/DtsMonitor.Console.Desktop/DtsMonitor.Console.Desktop.csproj" />
+    <Project Path="src/windows/DtsMonitor.Contracts/DtsMonitor.Contracts.csproj" />
+    <Project Path="src/windows/DtsMonitor.Server.Common/DtsMonitor.Server.Common.csproj" />
+    <Project Path="src/windows/DtsMonitor.Server.Host/DtsMonitor.Server.Host.csproj" />
+    <Project Path="src/windows/DtsMonitor.ServerManager.Desktop/DtsMonitor.ServerManager.Desktop.csproj" />
+    <Project Path="src/windows/DtsMonitor.Windows.LocalChannel/DtsMonitor.Windows.LocalChannel.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/windows/DtsMonitor.Agent.Application.Tests/DtsMonitor.Agent.Application.Tests.csproj" />
+    <Project Path="tests/windows/DtsMonitor.Agent.Desktop.Tests/DtsMonitor.Agent.Desktop.Tests.csproj" />
+    <Project Path="tests/windows/DtsMonitor.Agent.Domain.Tests/DtsMonitor.Agent.Domain.Tests.csproj" />
+    <Project Path="tests/windows/DtsMonitor.Agent.Infrastructure.Tests/DtsMonitor.Agent.Infrastructure.Tests.csproj" />
+    <Project Path="tests/windows/DtsMonitor.Agent.Service.Tests/DtsMonitor.Agent.Service.Tests.csproj" />
+    <Project Path="tests/windows/DtsMonitor.Architecture.Tests/DtsMonitor.Architecture.Tests.csproj" />
+    <Project Path="tests/windows/DtsMonitor.Contracts.Tests/DtsMonitor.Contracts.Tests.csproj" />
+    <Project Path="tests/windows/DtsMonitor.Server.Host.Tests/DtsMonitor.Server.Host.Tests.csproj" />
+    <Project Path="tests/windows/DtsMonitor.ServerManager.Desktop.Tests/DtsMonitor.ServerManager.Desktop.Tests.csproj" />
+    <Project Path="tests/windows/DtsMonitor.Windows.LocalChannel.Tests/DtsMonitor.Windows.LocalChannel.Tests.csproj" />
+  </Folder>
+</Solution>

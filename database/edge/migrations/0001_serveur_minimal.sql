@@ -1,6 +1,6 @@
--- PC Sentinel · serveur local · migration 0001 : tranche minimale (ADR 0011).
+-- DTS Monitor · serveur local · migration 0001 : tranche minimale (ADR 0011).
 -- Dictionnaire 2.12 révisé : tables, clés composites (org_id, id), références et index du modèle physique.
--- Exécutée par pc_sentinel_owner dans le schéma courant (search_path fixé par l'outil de migration).
+-- Exécutée par dts_monitor_owner dans le schéma courant (search_path fixé par l'outil de migration).
 
 CREATE TABLE organisation (
     id uuid PRIMARY KEY,

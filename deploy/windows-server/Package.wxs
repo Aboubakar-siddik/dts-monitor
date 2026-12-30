@@ -4,14 +4,14 @@
      xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
 
   <!--
-    PC Sentinel Serveur local (ADR 0012) : service hôte (compte virtuel NT SERVICE\PcSentinelEdge) supervisant Node
+    DTS Monitor Serveur local (ADR 0012) : service hôte (compte virtuel NT SERVICE\DtsMonitorEdge) supervisant Node
     et le serveur, gestionnaire graphique, règle du pare-feu.
     - Le service n'est pas démarré par l'installation (G8) : l'assistant du gestionnaire prépare la base puis le démarre.
-    - Dossier de données %ProgramData%\PcSentinel\Edge réservé à SYSTEM, aux Administrateurs et au service (G7).
+    - Dossier de données %ProgramData%\DtsMonitor\Edge réservé à SYSTEM, aux Administrateurs et au service (G7).
     - Désinstallation : service, programmes et règle supprimés ; données conservées (autorité locale, configuration).
   -->
-  <Package Name="PC Sentinel Serveur local"
-           Manufacturer="PC Sentinel"
+  <Package Name="DTS Monitor Serveur local"
+           Manufacturer="DTS Monitor"
            Version="$(var.ProductVersion)"
            UpgradeCode="{9C3D5E7F-1A2B-4C6D-8E0F-2B4D6F8A0C1E}"
            Scope="perMachine"
@@ -19,8 +19,8 @@
            Codepage="1252"
            Compressed="yes">
 
-    <SummaryInformation Description="PC Sentinel - serveur local de supervision" Manufacturer="PC Sentinel" />
-    <MajorUpgrade DowngradeErrorMessage="Une version plus récente du serveur PC Sentinel est déjà installée." />
+    <SummaryInformation Description="DTS Monitor - serveur local de supervision" Manufacturer="DTS Monitor" />
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente du serveur DTS Monitor est déjà installée." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <!-- Version réelle de Windows lue dans le registre (Windows Installer annonce 8.1 aux paquets non manifestés). -->
@@ -28,15 +28,15 @@
       <RegistrySearch Id="WindowsBuildNumber" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw" Bitness="always64" />
     </Property>
     <Launch Condition="Installed OR (VersionNT64 AND WINDOWSBUILDNUMBER &gt;= 17763)"
-            Message="Le serveur PC Sentinel nécessite Windows 10, Windows 11 ou Windows Server 2019 (ou ultérieur), en 64 bits." />
+            Message="Le serveur DTS Monitor nécessite Windows 10, Windows 11 ou Windows Server 2019 (ou ultérieur), en 64 bits." />
 
-    <Icon Id="AppIcon" SourceFile="$(var.AssetsDir)pc-sentinel.ico" />
+    <Icon Id="AppIcon" SourceFile="$(var.AssetsDir)dts-monitor.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
     <Property Id="ARPNOREPAIR" Value="1" />
-    <Property Id="ARPCOMMENTS" Value="Serveur local PC Sentinel : enrôlement et réception des données des postes du réseau local." />
+    <Property Id="ARPCOMMENTS" Value="Serveur local DTS Monitor : enrôlement et réception des données des postes du réseau local." />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="CompanyFolder" Name="PcSentinel">
+      <Directory Id="CompanyFolder" Name="DtsMonitor">
         <Directory Id="INSTALLFOLDER" Name="Server">
           <Directory Id="HOSTFOLDER" Name="Host" />
           <Directory Id="MANAGERFOLDER" Name="Manager" />
@@ -46,19 +46,19 @@
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="CommonAppDataFolder">
-      <Directory Id="DataCompanyFolder" Name="PcSentinel">
+      <Directory Id="DataCompanyFolder" Name="DtsMonitor">
         <Directory Id="DATAFOLDER" Name="Edge" />
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
 
-    <Feature Id="Server" Title="PC Sentinel Serveur local" Level="1" AllowAbsent="no">
+    <Feature Id="Server" Title="DTS Monitor Serveur local" Level="1" AllowAbsent="no">
       <Files Directory="HOSTFOLDER" Include="$(var.HostDir)**">
-        <Exclude Files="$(var.HostDir)PcSentinel.Server.Host.exe" />
+        <Exclude Files="$(var.HostDir)DtsMonitor.Server.Host.exe" />
         <Exclude Files="$(var.HostDir)**.pdb" />
       </Files>
       <Files Directory="MANAGERFOLDER" Include="$(var.ManagerDir)**">
-        <Exclude Files="$(var.ManagerDir)PcSentinel.ServerManager.Desktop.exe" />
+        <Exclude Files="$(var.ManagerDir)DtsMonitor.ServerManager.Desktop.exe" />
         <Exclude Files="$(var.ManagerDir)**.pdb" />
       </Files>
       <Files Directory="NODEFOLDER" Include="$(var.NodeDir)**" />
@@ -72,15 +72,15 @@
     </Feature>
 
     <Component Id="HostService" Directory="HOSTFOLDER">
-      <File Id="HostExe" Source="$(var.HostDir)PcSentinel.Server.Host.exe" KeyPath="yes" />
+      <File Id="HostExe" Source="$(var.HostDir)DtsMonitor.Server.Host.exe" KeyPath="yes" />
       <ServiceInstall Id="EdgeServiceInstall"
-                      Name="PcSentinelEdge"
-                      DisplayName="PC Sentinel Serveur local"
-                      Description="Serveur local PC Sentinel : enrôlement des postes et réception de leurs données."
+                      Name="DtsMonitorEdge"
+                      DisplayName="DTS Monitor Serveur local"
+                      Description="Serveur local DTS Monitor : enrôlement des postes et réception de leurs données."
                       Type="ownProcess"
                       Start="auto"
                       ErrorControl="normal"
-                      Account="NT SERVICE\PcSentinelEdge"
+                      Account="NT SERVICE\DtsMonitorEdge"
                       Vital="yes">
         <util:ServiceConfig FirstFailureActionType="restart"
                             SecondFailureActionType="restart"
@@ -89,26 +89,26 @@
                             ResetPeriodInDays="1" />
       </ServiceInstall>
       <!-- Pas de démarrage à l'installation (G8) ; arrêt avant mise à jour ou désinstallation. -->
-      <ServiceControl Id="EdgeServiceControl" Name="PcSentinelEdge" Stop="both" Remove="uninstall" Wait="yes" />
+      <ServiceControl Id="EdgeServiceControl" Name="DtsMonitorEdge" Stop="both" Remove="uninstall" Wait="yes" />
     </Component>
 
     <Component Id="ManagerProgram" Directory="MANAGERFOLDER">
-      <File Id="ManagerExe" Source="$(var.ManagerDir)PcSentinel.ServerManager.Desktop.exe" KeyPath="yes" />
+      <File Id="ManagerExe" Source="$(var.ManagerDir)DtsMonitor.ServerManager.Desktop.exe" KeyPath="yes" />
     </Component>
 
     <!-- Démarrage automatique différé et SID de service, appliqués par sc.exe juste après la création du service. -->
     <SetProperty Id="ConfigureEdgeServiceSid" Sequence="execute" Before="ConfigureEdgeServiceSid"
-                 Value="&quot;[System64Folder]sc.exe&quot; sidtype PcSentinelEdge unrestricted" />
+                 Value="&quot;[System64Folder]sc.exe&quot; sidtype DtsMonitorEdge unrestricted" />
     <CustomAction Id="ConfigureEdgeServiceSid" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
     <SetProperty Id="ConfigureEdgeServiceStart" Sequence="execute" Before="ConfigureEdgeServiceStart"
-                 Value="&quot;[System64Folder]sc.exe&quot; config PcSentinelEdge start= delayed-auto" />
+                 Value="&quot;[System64Folder]sc.exe&quot; config DtsMonitorEdge start= delayed-auto" />
     <CustomAction Id="ConfigureEdgeServiceStart" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
     <InstallExecuteSequence>
       <Custom Action="ConfigureEdgeServiceSid" After="InstallServices" Condition="NOT REMOVE~=&quot;ALL&quot;" />
       <Custom Action="ConfigureEdgeServiceStart" After="ConfigureEdgeServiceSid" Condition="NOT REMOVE~=&quot;ALL&quot;" />
     </InstallExecuteSequence>
 
-    <!-- Droits du dossier de données : SYSTEM, Administrateurs et service (SID du compte virtuel PcSentinelEdge). -->
+    <!-- Droits du dossier de données : SYSTEM, Administrateurs et service (SID du compte virtuel DtsMonitorEdge). -->
     <Component Id="DataFolder" Directory="DATAFOLDER" Guid="{4F0C5D6E-7A81-4293-AE4F-5A6B7C8D9E0F}">
       <CreateFolder>
         <PermissionEx Sddl="D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;S-1-5-80-2748113895-1850929803-1411408925-1979760330-3436988339)" />
@@ -117,7 +117,7 @@
 
     <!-- Source du journal d'événements Windows utilisée par le service hôte. -->
     <Component Id="EventSource" Directory="INSTALLFOLDER" Guid="{5A1D6E7F-8B92-43A4-BF50-6B7C8D9E0F1A}">
-      <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\EventLog\Application\PC Sentinel Serveur">
+      <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\EventLog\Application\DTS Monitor Serveur">
         <RegistryValue Name="EventMessageFile" Type="expandable" Value="%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\EventLogMessages.dll" KeyPath="yes" />
       </RegistryKey>
     </Component>
@@ -125,19 +125,19 @@
     <!-- Pare-feu (G6) : agents du sous-réseau local uniquement, port 8443, tous profils réseau. -->
     <Component Id="AgentFirewallRule" Directory="INSTALLFOLDER" Guid="{6B2E7F80-9CA3-44B5-8061-7C8D9E0F1A2B}">
       <fw:FirewallException Id="AgentPort"
-                            Name="PC Sentinel Serveur local (agents)"
-                            Description="Connexions HTTPS des agents PC Sentinel du réseau local."
+                            Name="DTS Monitor Serveur local (agents)"
+                            Description="Connexions HTTPS des agents DTS Monitor du réseau local."
                             Port="8443"
                             Protocol="tcp"
                             Scope="localSubnet"
                             Profile="all" />
-      <RegistryValue Root="HKLM" Key="SOFTWARE\PcSentinel\Server" Name="FirewallRule" Type="integer" Value="1" KeyPath="yes" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\DtsMonitor\Server" Name="FirewallRule" Type="integer" Value="1" KeyPath="yes" />
     </Component>
 
     <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="{7C3F8091-ADB4-45C6-9172-8D9E0F1A2B3C}">
-      <Shortcut Id="ManagerShortcut" Name="PC Sentinel - Serveur" Description="Configuration, enrôlement des postes et supervision du serveur local"
-                Target="[MANAGERFOLDER]PcSentinel.ServerManager.Desktop.exe" WorkingDirectory="MANAGERFOLDER" Icon="AppIcon" />
-      <RegistryValue Root="HKLM" Key="SOFTWARE\PcSentinel\Server" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      <Shortcut Id="ManagerShortcut" Name="DTS Monitor - Serveur" Description="Configuration, enrôlement des postes et supervision du serveur local"
+                Target="[MANAGERFOLDER]DtsMonitor.ServerManager.Desktop.exe" WorkingDirectory="MANAGERFOLDER" Icon="AppIcon" />
+      <RegistryValue Root="HKLM" Key="SOFTWARE\DtsMonitor\Server" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
     </Component>
 
     <!-- Assistant : licence, installation, puis ouverture du gestionnaire pour la première configuration. -->
