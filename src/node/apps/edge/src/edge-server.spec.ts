@@ -129,6 +129,7 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
         '0001_serveur_minimal',
         '0002_historique_mesures',
         '0003_presence_alertes',
+        '0004_organisation_parc',
       ]);
       const rows = await ownerQuery<{ prefixe: string; version: string; parametres: unknown }>(
         environment.config,
@@ -184,10 +185,10 @@ describe.skipIf(!databaseConfigured)('serveur local (PostgreSQL et TLS réels)',
       const response = await admin('GET', '/admin/v1/status');
       expect(response.status).toBe(200);
       expect(response.body).toMatchObject({
-        server: { version: '0.5.3', contractVersion: '0.5.0' },
+        server: { version: '0.5.3', contractVersion: '0.6.0' },
         site: { prefix: 'DTS' },
         trust: { authorityFingerprint: server.runtime.pki.authorityFingerprint },
-        database: { reachable: true, schemaVersion: 3 },
+        database: { reachable: true, schemaVersion: 4 },
       });
     });
 

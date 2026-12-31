@@ -17,3 +17,4 @@
 | 0013 | [H1–H5 / S4 · Historique des mesures du serveur local](0013-historique-des-mesures.md) | Acceptée |
 | 0014 | [P1–P7 · Présence, veille et alertes (contrat 0.5.0)](0014-presence-et-alertes.md) | Acceptée |
 | 0015 | [Renommage du produit en « DTS Monitor »](0015-renommage-dts-monitor.md) | Acceptée |
+| 0016 | [O1–O10 · Organisation du parc (contrat 0.6.0)](0016-organisation-du-parc.md) | Acceptée |

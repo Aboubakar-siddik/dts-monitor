@@ -1,6 +1,6 @@
 # DTS Monitor · 5.5 — Conception : organisation du parc
 
-**Date :** 30/12/2026 · **Statut :** proposé, à valider avant développement · **Références :** cahier des charges §5 (organisations), §6 (identification et inventaire), §8 (état « En maintenance ») ; conception 2.4 (Edge multi-entreprises) ; diagramme de classes 2.6 vue 01 « Parc et historique des affectations » ; dictionnaire 2.12 (tables `organisation`, `site`, `groupe`, `bien`, `affectation`, `etiquette`, `tag_bien`).
+**Date :** 30/12/2026 · **Statut :** validé le 31/12/2026 (O2 complété : nom du poste modifiable) · **Références :** cahier des charges §5 (organisations), §6 (identification et inventaire), §8 (état « En maintenance ») ; conception 2.4 (Edge multi-entreprises) ; diagramme de classes 2.6 vue 01 « Parc et historique des affectations » ; dictionnaire 2.12 (tables `organisation`, `site`, `groupe`, `bien`, `affectation`, `etiquette`, `tag_bien`).
 
 ## 1. Objectif
 
@@ -34,6 +34,12 @@ Un serveur local peut héberger **plusieurs organisations** (cas d'un prestatair
 - Le numéro de parc est attribué à l'enrôlement avec le préfixe du site du groupe choisi : `GAR-PC-0001`. La séquence est propre à chaque préfixe.
 - **Le numéro ne change jamais**, même si le poste est déplacé dans un autre site, et n'est **jamais réutilisé** après une réforme : l'étiquette collée sur le PC reste valable toute sa vie. Le site actuel se lit dans l'affectation, pas dans le numéro.
 - Le préfixe d'un site n'est modifiable que tant qu'aucun numéro n'a été attribué avec lui.
+- **Nom du poste modifiable (complément validé)** : le numéro de parc est fixe, mais le **nom d'usage** du poste
+  (ex. « PC-COMPTA-01 », « Portable de la directrice ») se modifie à tout moment depuis la fiche ou l'écran « Postes »
+  (1 à 120 caractères). Il est distinct du **nom Windows** relevé par l'agent (`DESKTOP-1QH6UK8`), affiché en lecture
+  seule. À l'enrôlement, le nom d'usage prend la valeur du nom Windows. Chaque changement de nom est inscrit dans
+  l'historique du poste (« Renommé de … en … », date, auteur) ; la recherche trouve le poste par son nom actuel, son
+  nom Windows et son numéro.
 
 ### 2.3 Création, modification, archivage (O3)
 
@@ -88,7 +94,8 @@ Une **affectation** relie un poste à un groupe pendant une période : `début`,
 - Le QR contient une **référence opaque aléatoire** de la forme `DTSM-7K3QX9W2PL4M` (au moins 64 bits aléatoires), **sans adresse de serveur, ni nom, ni numéro de série** : une étiquette photographiée ne révèle rien et ne donne aucun accès.
 - Sous le QR, l'étiquette imprime en clair le **numéro de parc**, le nom du poste et le nom de l'organisation.
 - La référence ne se résout que sur le serveur de l'organisation (« le QR ne vaut pas autorisation », dictionnaire 2.12).
-- **Réimprimer** une étiquette perdue émet une nouvelle référence et **révoque** l'ancienne ; un QR révoqué scanné affiche « étiquette remplacée le … ».
+- **Imprimer à nouveau** (par exemple après un changement de nom) réutilise la référence en cours : l'ancienne étiquette reste valable.
+- **Remplacer** une étiquette perdue ou volée émet une nouvelle référence et **révoque** l'ancienne ; un QR révoqué scanné affiche « étiquette remplacée le … ».
 
 ### 6.2 Impression (O8)
 
@@ -134,7 +141,7 @@ Le serveur enregistre les tentatives qu'il refuse, sans jamais admettre un agent
 ## 9. Contrat, base de données, serveur
 
 - **Contrat 0.6.0** (API d'administration) : organisations, sites et groupes (liste, création, modification, archivage, restauration, suppression, `If-Match`) ; postes (création manuelle, modification du nom, du responsable, des étiquettes et du cycle de vie) ; déplacements (`POST …/assets/{id}/moves`, déplacement groupé) ; historique des affectations ; étiquettes QR (émission, révocation, résolution d'une référence) ; agents inconnus ; codes d'enrôlement avec groupe et poste cible. L'API de l'agent ne change pas : **aucune nouvelle version de l'agent** n'est nécessaire.
-- **Migration `0004_organisation_parc.sql`** : tables `affectation`, `etiquette`, `tag_bien`, `refus` (agents inconnus) ; colonne `cycle` et `maintenance_fin` sur `bien`, `bien_cible` sur `invitation` ; reprise des affectations existantes ; contraintes (une seule affectation ouverte par poste, pas de chevauchement, référence QR unique). Le responsable est stocké en texte (`responsable`) au lieu de la référence prévue en 2.12 (`responsable_ref`), faute d'annuaire de personnes : le dictionnaire 2.13 le documentera.
+- **Migration `0004_organisation_parc.sql`** : tables `affectation`, `etiquette`, `tag_bien`, `evenement_bien` (historique du poste : renommage, cycle de vie, étiquettes QR), `refus` (agents inconnus) ; colonnes `cycle` et `maintenance_fin` sur `bien`, `revision` sur `organisation`, `bien_cible` sur `invitation` ; reprise des affectations existantes ; contraintes (une seule affectation ouverte par poste, pas de chevauchement, référence QR unique). Le responsable est stocké en texte (`responsable`) au lieu de la référence prévue en 2.12 (`responsable_ref`), faute d'annuaire de personnes : le le dictionnaire 2.12 révisé le documente.
 - **Serveur** : services « parc » (organisations, sites, groupes), « affectations », « étiquettes » ; évaluation des alertes tenant compte du cycle de vie ; enregistrement des refus dans l'enrôlement et la poignée de main TLS ; journal des opérations d'administration.
 
 ## 10. Décisions à valider
@@ -142,12 +149,12 @@ Le serveur enregistre les tentatives qu'il refuse, sans jamais admettre un agent
 | Repère | Décision proposée |
 |---|---|
 | **O1** | Plusieurs organisations par serveur local ; un poste ne change jamais d'organisation |
-| **O2** | Préfixe par site ; numéro de parc attribué à l'enrôlement, **jamais modifié** lors d'un déplacement, jamais réutilisé |
+| **O2** | Préfixe par site ; numéro de parc attribué à l'enrôlement, **jamais modifié** lors d'un déplacement, jamais réutilisé ; **nom du poste modifiable** à tout moment, distinct du nom Windows, changements historisés |
 | **O3** | Archivage au lieu de suppression dès qu'un élément a servi ; suppression seulement s'il n'a jamais été utilisé ; contrôle de version |
 | **O4** | Affectations historisées (motif obligatoire, responsable en texte libre, déplacement groupé) |
 | **O5** | Étiquettes techniques libres et normalisées, non historisées |
 | **O6** | Cycle de vie : En service, En stock, En maintenance (alertes suspendues, fin prévue), Réformé (définitif) |
-| **O7** | QR = référence opaque aléatoire, sans donnée sensible ; réimpression = nouvelle référence |
+| **O7** | QR = référence opaque aléatoire, sans donnée sensible ; réimpression avec la même référence, remplacement = nouvelle référence et révocation de l'ancienne |
 | **O8** | Planche A4 63,5 × 38,1 mm (21 étiquettes) ou étiquette unitaire, impression Windows / PDF, bibliothèque QRCoder |
 | **O9** | Enregistrement manuel d'équipements sans agent ; code d'enrôlement visant un poste existant (historique conservé) |
 | **O10** | Journal des agents inconnus (refus d'enrôlement et de connexion), sans admission automatique ; pas de découverte réseau dans ce lot |
@@ -156,7 +163,7 @@ Le serveur enregistre les tentatives qu'il refuse, sans jamais admettre un agent
 
 | Étape | Contenu | Livrable |
 |---|---|---|
-| 1 | Contrat 0.6.0, migration 0004, dictionnaire 2.13, ADR 0016 | tests de contrat et de migration |
+| 1 | Contrat 0.6.0, migration 0004, dictionnaire 2.12 révisé, ADR 0016 | tests de contrat et de migration |
 | 2 | Serveur : parc, affectations, étiquettes, cycle de vie, QR, agents inconnus | tests Vitest sur PostgreSQL réel |
 | 3 | Gestionnaire : écrans Parc et Agents inconnus, filtres et recherche, fiche enrichie, enrôlement ciblé | tests des écrans, rendu réel |
 | 4 | Impression des étiquettes QR, installateur serveur 0.5.7, kit de test, essai réel | note de tâche 5.5 |

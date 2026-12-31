@@ -217,11 +217,15 @@ export interface paths {
         get: operations["readSite"];
         /**
          * Modifier les propriétés du site dans son périmètre
-         * @description Décision A : révision positive à progression monotone. Écriture conditionnelle atomique et ETag fort.
+         * @description Décision A : révision positive à progression monotone. Écriture conditionnelle atomique et ETag fort. Le préfixe n'est modifiable que si aucun numéro de parc n'a été attribué avec lui (O2).
          */
         put: operations["updateSite"];
         post?: never;
-        delete?: never;
+        /**
+         * Supprimer un site jamais utilisé
+         * @description Suppression réelle admise seulement si l'élément n'a jamais servi (O3) ; sinon 409 et archivage conseillé.
+         */
+        delete: operations["deleteSite"];
         options?: never;
         head?: never;
         patch?: never;
@@ -257,12 +261,16 @@ export interface paths {
          */
         get: operations["readGroup"];
         /**
-         * Modifier un groupe sans changer son site
+         * Renommer un groupe ou le déplacer vers un autre site de la même organisation
          * @description Décision A : révision positive à progression monotone. Écriture conditionnelle atomique et ETag fort.
          */
         put: operations["updateGroup"];
         post?: never;
-        delete?: never;
+        /**
+         * Supprimer un groupe jamais utilisé
+         * @description Suppression réelle admise seulement si l'élément n'a jamais servi (O3) ; sinon 409 et archivage conseillé.
+         */
+        delete: operations["deleteGroup"];
         options?: never;
         head?: never;
         patch?: never;
@@ -343,7 +351,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Rechercher des équipements autorisés */
+        /**
+         * Rechercher des équipements autorisés
+         * @description « q » cherche dans le numéro de parc, le nom d'usage, le nom Windows, le numéro de série, l'adresse MAC, le responsable, les étiquettes techniques et la référence QR.
+         */
         get: operations["listAssets"];
         put?: never;
         /** Inscrire manuellement un bien */
@@ -363,7 +374,11 @@ export interface paths {
         };
         /** Lire la fiche et son état daté */
         get: operations["readAsset"];
-        put?: never;
+        /**
+         * Renommer un poste, corriger son numéro de série ou ses étiquettes techniques
+         * @description Le numéro de parc ne change jamais ; le nom d'usage se modifie à tout moment et chaque changement est historisé (O2).
+         */
+        put: operations["updateAsset"];
         post?: never;
         delete?: never;
         options?: never;
@@ -378,7 +393,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Lire l'historique des affectations d'un poste */
+        get: operations["listAssignments"];
         put?: never;
         /** Clôturer et ouvrir les affectations en une transaction */
         post: operations["assignAsset"];
@@ -395,9 +411,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Lire l'étiquette QR en cours pour l'imprimer à nouveau */
+        get: operations["readLabel"];
         put?: never;
-        /** Émettre une référence opaque imprimable */
+        /**
+         * Émettre une référence opaque imprimable
+         * @description Émet une nouvelle référence ; une étiquette active existante est révoquée (remplacement d'une étiquette perdue, O7).
+         */
         post: operations["issueLabel"];
         delete?: never;
         options?: never;
@@ -414,7 +434,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Résoudre une référence QR après contrôle des droits */
+        /**
+         * Résoudre une référence QR après contrôle des droits
+         * @description Une référence révoquée est résolue avec l'état « revoked » et sa date : l'étiquette a été remplacée.
+         */
         post: operations["lookupLabel"];
         delete?: never;
         options?: never;
@@ -1099,6 +1122,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/edge/v1/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les organisations du serveur local */
+        get: operations["listOrganizations"];
+        put?: never;
+        /** Créer une organisation sur le serveur local */
+        post: operations["createLocalOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/organizations/{organizationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Renommer une organisation */
+        put: operations["updateLocalOrganization"];
+        post?: never;
+        /**
+         * Supprimer une organisation jamais utilisée
+         * @description Suppression réelle admise seulement si l'élément n'a jamais servi (O3) ; sinon 409 et archivage conseillé.
+         */
+        delete: operations["deleteLocalOrganization"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/organizations/{organizationId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archiver une organisation
+         * @description Archivage (O3) : masque l'élément, invalide les codes d'enrôlement qui le visent et interdit toute nouvelle affectation ; l'historique reste lisible. Refus 409 si l'élément contient encore des éléments actifs.
+         */
+        post: operations["archiveLocalOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/organizations/{organizationId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restaurer une organisation */
+        post: operations["restoreLocalOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/sites/{siteId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archiver un site
+         * @description Archivage (O3) : masque l'élément, invalide les codes d'enrôlement qui le visent et interdit toute nouvelle affectation ; l'historique reste lisible. Refus 409 si l'élément contient encore des éléments actifs.
+         */
+        post: operations["archiveSite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/sites/{siteId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restaurer un site */
+        post: operations["restoreSite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/groups/{groupId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archiver un groupe
+         * @description Archivage (O3) : masque l'élément, invalide les codes d'enrôlement qui le visent et interdit toute nouvelle affectation ; l'historique reste lisible. Refus 409 si l'élément contient encore des éléments actifs.
+         */
+        post: operations["archiveGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/groups/{groupId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restaurer un groupe */
+        post: operations["restoreGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/assets/{assetId}/lifecycle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Changer l'état du cycle de vie d'un poste
+         * @description O6 : la maintenance suspend les nouvelles alertes jusqu'à sa fin prévue ; la réforme est définitive et révoque l'installation.
+         */
+        post: operations["changeLifecycle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/assets/{assetId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire l'historique du poste (nom, cycle de vie, étiquettes QR) */
+        get: operations["listAssetEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister les étiquettes techniques utilisées */
+        get: operations["listTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/edge/v1/refusals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les agents inconnus (tentatives refusées)
+         * @description Journal propre à l'instance, sans secret (O10) ; aucune admission automatique.
+         */
+        get: operations["listRefusals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1128,6 +1375,7 @@ export interface components {
             /** Format: date-time */
             recordedAt: string;
         };
+        /** @description « assetId » : code réservé à un poste existant dont l'installation précédente est révoquée ou absente (réenrôlement, O9). */
         InvitationRequest: {
             /** Format: uuid */
             groupId: string;
@@ -1279,6 +1527,7 @@ export interface components {
             receivedAt: string;
             results: components["schemas"]["DeliveryResult"][];
         };
+        /** @description Fiche d'un poste. « maintenance » vaut vrai si et seulement si « lifecycle » vaut « maintenance ». « name » est le nom d'usage modifiable ; « hostname » est le nom Windows relevé par l'agent (O2, ADR 0016). */
         Asset: {
             /** Format: uuid */
             id: string;
@@ -1294,24 +1543,45 @@ export interface components {
             /** Format: date-time */
             lastSeenAt?: string;
             maintenance: boolean;
+            /** Format: uuid */
+            organizationId?: string;
+            /** Format: uuid */
+            siteId?: string;
+            /** Format: uuid */
+            installationId?: string;
+            hostname?: string;
+            serial?: string;
+            responsible?: string;
+            tags: string[];
+            /** @enum {string} */
+            lifecycle: "inService" | "inStock" | "maintenance" | "retired";
+            /** Format: date-time */
+            maintenanceUntil?: string;
+            labelReference?: string;
         };
         AssetInput: {
             name: string;
             /** Format: uuid */
             groupId: string;
             serial?: string;
+            responsible?: string;
+            tags?: string[];
+            /** @enum {string} */
+            lifecycle?: "inService" | "inStock";
         };
+        /** @description Clôt l'affectation en cours et en ouvre une nouvelle (changement de groupe ou de responsable). Sans « responsible », le poste n'a pas de responsable désigné. */
         AssignmentInput: {
             /** Format: uuid */
             groupId: string;
             reason: string;
-            /** Format: uuid */
-            responsibleRef?: string;
+            responsible?: string;
         };
         SiteInput: {
             name: string;
             prefix: string;
             timeZone: string;
+            latitude?: number;
+            longitude?: number;
         };
         GroupInput: {
             name: string;
@@ -1327,6 +1597,16 @@ export interface components {
             /** Format: uuid */
             parentId?: string;
             revision: number;
+            /** Format: uuid */
+            organizationId?: string;
+            prefix?: string;
+            timeZone?: string;
+            latitude?: number;
+            longitude?: number;
+            /** Format: date-time */
+            archivedAt?: string;
+            assetCount?: number;
+            numbersIssued?: boolean;
         };
         QrReference: {
             reference: string;
@@ -1334,6 +1614,9 @@ export interface components {
             assetId: string;
             /** Format: date-time */
             issuedAt: string;
+            assetNumber?: string;
+            assetName?: string;
+            organizationName?: string;
         };
         GrantInput: {
             /** Format: uuid */
@@ -1846,6 +2129,111 @@ export interface components {
             incident: components["schemas"]["Incident"];
             transitions: components["schemas"]["IncidentTransition"][];
         };
+        Organization: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status: "active" | "archived";
+            /** Format: date-time */
+            archivedAt?: string;
+            siteCount: number;
+            revision: number;
+        };
+        OrganizationPage: {
+            items: components["schemas"]["Organization"][];
+            nextCursor?: string;
+        };
+        /** @description Modification du nom d'usage, du numéro de série (postes sans agent) et des étiquettes techniques. Le responsable se change par une affectation. */
+        AssetUpdate: {
+            name: string;
+            serial?: string;
+            tags: string[];
+        };
+        /** @description « maintenanceUntil » n'est admis qu'avec « maintenance ». « retired » est définitif et révoque l'installation. */
+        LifecycleChange: {
+            /** @enum {string} */
+            lifecycle: "inService" | "inStock" | "maintenance" | "retired";
+            reason: string;
+            /** Format: date-time */
+            maintenanceUntil?: string;
+        };
+        Assignment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            groupId: string;
+            groupName: string;
+            /** Format: uuid */
+            siteId: string;
+            siteName: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            endedAt?: string;
+            responsible?: string;
+            /** @enum {string} */
+            actor: "server" | "localAdministrator" | "user";
+            reason: string;
+        };
+        AssignmentPage: {
+            items: components["schemas"]["Assignment"][];
+            nextCursor?: string;
+        };
+        AssetEvent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "registered" | "renamed" | "lifecycle" | "labelIssued" | "labelReplaced" | "reenrolled";
+            /** @enum {string} */
+            actor: "server" | "localAdministrator" | "user";
+            reason?: string;
+            detail: {
+                from?: string;
+                to?: string;
+                lifecycle?: string;
+                maintenanceUntil?: string;
+                reference?: string;
+            };
+        };
+        AssetEventPage: {
+            items: components["schemas"]["AssetEvent"][];
+            nextCursor?: string;
+        };
+        LabelResolution: {
+            reference: string;
+            /** @enum {string} */
+            status: "active" | "revoked";
+            /** Format: uuid */
+            assetId: string;
+            assetNumber: string;
+            /** Format: date-time */
+            revokedAt?: string;
+        };
+        TagList: {
+            items: string[];
+        };
+        Refusal: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "enrollment" | "connection";
+            /** @enum {string} */
+            reason: "codeUnknown" | "codeExpired" | "codeUsed" | "tooManyAttempts" | "invalidRequest" | "unknownAuthority" | "certificateRevoked" | "certificateExpired" | "assetRetired";
+            address: string;
+            machine?: string;
+            /** Format: date-time */
+            firstAt: string;
+            /** Format: date-time */
+            lastAt: string;
+            count: number;
+        };
+        RefusalPage: {
+            items: components["schemas"]["Refusal"][];
+            nextCursor?: string;
+        };
     };
     responses: {
         /** @description Requête illisible ou paramètre invalide */
@@ -2314,6 +2702,7 @@ export interface operations {
             query?: {
                 cursor?: string;
                 limit?: number;
+                includeArchived?: boolean;
             };
             header: {
                 "X-Organization-Id": string;
@@ -2450,6 +2839,40 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
+    deleteSite: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                siteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée, sans contenu. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     createGroup: {
         parameters: {
             query?: never;
@@ -2546,6 +2969,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Location"];
                 };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    deleteGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée, sans contenu. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["Error400"];
             401: components["responses"]["Error401"];
@@ -2717,6 +3174,10 @@ export interface operations {
                 limit?: number;
                 q?: string;
                 groupId?: string;
+                siteId?: string;
+                tag?: string;
+                lifecycle?: "inService" | "inStock" | "maintenance" | "retired";
+                includeRetired?: boolean;
             };
             header: {
                 "X-Organization-Id": string;
@@ -2811,6 +3272,81 @@ export interface operations {
             503: components["responses"]["Error503"];
         };
     };
+    updateAsset: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetUpdate"];
+            };
+        };
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    /** @description Révision forte opaque de la ressource. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Asset"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    listAssignments: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Organization-Id": string;
+            };
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
     assignAsset: {
         parameters: {
             query?: never;
@@ -2850,6 +3386,36 @@ export interface operations {
             413: components["responses"]["Error413"];
             422: components["responses"]["Error422"];
             428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    readLabel: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": string;
+            };
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QrReference"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
             429: components["responses"]["Error429"];
             503: components["responses"]["Error503"];
         };
@@ -2909,7 +3475,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Asset"];
+                    "application/json": components["schemas"]["LabelResolution"];
                 };
             };
             400: components["responses"]["Error400"];
@@ -4321,6 +4887,502 @@ export interface operations {
             409: components["responses"]["Error409"];
             413: components["responses"]["Error413"];
             422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    listOrganizations: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    createLocalOrganization: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationInput"];
+            };
+        };
+        responses: {
+            /** @description Ressource créée. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organization"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    updateLocalOrganization: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationInput"];
+            };
+        };
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    /** @description Révision forte opaque de la ressource. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organization"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    deleteLocalOrganization: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée, sans contenu. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    archiveLocalOrganization: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    /** @description Révision forte opaque de la ressource. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organization"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    restoreLocalOrganization: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                organizationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    /** @description Révision forte opaque de la ressource. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organization"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    archiveSite: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                siteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    /** @description Révision forte opaque de la ressource. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Location"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    restoreSite: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                siteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    /** @description Révision forte opaque de la ressource. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Location"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    archiveGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    /** @description Révision forte opaque de la ressource. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Location"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    restoreGroup: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    /** @description Révision forte opaque de la ressource. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Location"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    changeLifecycle: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": string;
+                "If-Match": string;
+            };
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleChange"];
+            };
+        };
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    /** @description Révision forte opaque de la ressource. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Asset"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            409: components["responses"]["Error409"];
+            412: components["responses"]["Error412"];
+            413: components["responses"]["Error413"];
+            422: components["responses"]["Error422"];
+            428: components["responses"]["Error428"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    listAssetEvents: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header: {
+                "X-Organization-Id": string;
+            };
+            path: {
+                assetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetEventPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    listTags: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Organization-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagList"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
+            429: components["responses"]["Error429"];
+            503: components["responses"]["Error503"];
+        };
+    };
+    listRefusals: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Opération traitée ; vérifier chaque résultat pour les lots. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefusalPage"];
+                };
+            };
+            400: components["responses"]["Error400"];
+            401: components["responses"]["Error401"];
+            403: components["responses"]["Error403"];
+            404: components["responses"]["Error404"];
             429: components["responses"]["Error429"];
             503: components["responses"]["Error503"];
         };

@@ -5,7 +5,7 @@ describe('ContractValidator', () => {
   const validator = new ContractValidator();
 
   it('charge le contrat de référence 0.5.0 en mode strict', () => {
-    expect(validator.contractVersion).toBe('0.5.0');
+    expect(validator.contractVersion).toBe('0.6.0');
   });
 
   it('accepte un lot de mesures conforme et refuse une valeur hors bornes', () => {

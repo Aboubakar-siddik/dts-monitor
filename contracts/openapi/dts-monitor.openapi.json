@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DTS Monitor — contrats Edge et Cloud",
-    "version": "0.5.0",
-    "description": "Revue 2.12, complétée en 4.4 (C1, C2). Contrats métier pour validation, hôtes fictifs. L’identité humaine et la gestion des certificats relèvent de services distincts à qualifier. Aucune fonctionnalité n’est déployée. Contrat 0.5.0 (lot 5.4, ADR 0014) : annonce de veille ou d'arrêt dans le signe de vie, règles d'alerte lisibles et modifiables, incidents détaillés.",
+    "version": "0.6.0",
+    "description": "Revue 2.12, complétée en 4.4 (C1, C2). Contrats métier pour validation, hôtes fictifs. L’identité humaine et la gestion des certificats relèvent de services distincts à qualifier. Aucune fonctionnalité n’est déployée. Contrat 0.5.0 (lot 5.4, ADR 0014) : annonce de veille ou d'arrêt dans le signe de vie, règles d'alerte lisibles et modifiables, incidents détaillés. Contrat 0.6.0 (lot 5.5, ADR 0016) : organisations du serveur local, sites et groupes archivables, postes renommables, cycle de vie, affectations historisées, historique du poste, étiquettes techniques et QR, agents inconnus.",
     "x-design-decisions": {
       "A": "Révision atomique et ETag fort pour les versions modifiables des sites, groupes et organisations.",
       "B1": "Registre des invitations de rattachement distinct de celui des invitations d’agents.",
@@ -812,6 +812,14 @@
               "minimum": 1,
               "maximum": 200
             }
+          },
+          {
+            "name": "includeArchived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -1062,7 +1070,7 @@
             }
           }
         },
-        "description": "Décision A : révision positive à progression monotone. Écriture conditionnelle atomique et ETag fort."
+        "description": "Décision A : révision positive à progression monotone. Écriture conditionnelle atomique et ETag fort. Le préfixe n'est modifiable que si aucun numéro de parc n'a été attribué avec lui (O2)."
       },
       "get": {
         "operationId": "readSite",
@@ -1143,6 +1151,94 @@
           }
         },
         "description": "Décision A : révision positive à progression monotone. Écriture conditionnelle atomique et ETag fort."
+      },
+      "delete": {
+        "operationId": "deleteSite",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Supprimer un site jamais utilisé",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "sites.manage",
+        "x-use-cases": [
+          "UC06"
+        ],
+        "x-storage": [
+          "Edge.site"
+        ],
+        "parameters": [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Opération traitée, sans contenu."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        },
+        "description": "Suppression réelle admise seulement si l'élément n'a jamais servi (O3) ; sinon 409 et archivage conseillé."
       }
     },
     "/edge/v1/groups": {
@@ -1253,7 +1349,7 @@
         "tags": [
           "Parc local"
         ],
-        "summary": "Modifier un groupe sans changer son site",
+        "summary": "Renommer un groupe ou le déplacer vers un autre site de la même organisation",
         "security": [
           {
             "LocalSession": []
@@ -1442,6 +1538,94 @@
           }
         },
         "description": "Décision A : révision positive à progression monotone. Écriture conditionnelle atomique et ETag fort."
+      },
+      "delete": {
+        "operationId": "deleteGroup",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Supprimer un groupe jamais utilisé",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "groups.manage",
+        "x-use-cases": [
+          "UC06"
+        ],
+        "x-storage": [
+          "Edge.groupe"
+        ],
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Opération traitée, sans contenu."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        },
+        "description": "Suppression réelle admise seulement si l'élément n'a jamais servi (O3) ; sinon 409 et archivage conseillé."
       }
     },
     "/edge/v1/grants": {
@@ -1932,6 +2116,48 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "siteId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40,
+              "pattern": "^[^\\sA-Z]+$"
+            }
+          },
+          {
+            "name": "lifecycle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "inService",
+                "inStock",
+                "maintenance",
+                "retired"
+              ]
+            }
+          },
+          {
+            "name": "includeRetired",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -1963,7 +2189,8 @@
           "503": {
             "$ref": "#/components/responses/Error503"
           }
-        }
+        },
+        "description": "« q » cherche dans le numéro de parc, le nom d'usage, le nom Windows, le numéro de série, l'adresse MAC, le responsable, les étiquettes techniques et la référence QR."
       },
       "post": {
         "operationId": "createAsset",
@@ -2142,6 +2369,123 @@
             "$ref": "#/components/responses/Error503"
           }
         }
+      },
+      "put": {
+        "operationId": "updateAsset",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Renommer un poste, corriger son numéro de série ou ses étiquettes techniques",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "assets.manage",
+        "x-use-cases": [
+          "UC09"
+        ],
+        "x-storage": [
+          "Edge.bien",
+          "Edge.tag_bien",
+          "Edge.evenement_bien"
+        ],
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Asset"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "description": "Révision forte opaque de la ressource."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssetUpdate"
+              }
+            }
+          }
+        },
+        "description": "Le numéro de parc ne change jamais ; le nom d'usage se modifie à tout moment et chaque changement est historisé (O2)."
       }
     },
     "/edge/v1/assets/{assetId}/assignments": {
@@ -2275,6 +2619,97 @@
           }
         },
         "x-retry-rule": "Même portée, identité, opération et empreinte. Nouvelle vérification des droits ; pas de seconde émission de secret."
+      },
+      "get": {
+        "operationId": "listAssignments",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Lire l'historique des affectations d'un poste",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "assets.read",
+        "x-use-cases": [
+          "UC09"
+        ],
+        "x-storage": [
+          "Edge.affectation",
+          "Edge.groupe",
+          "Edge.site"
+        ],
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
       }
     },
     "/edge/v1/assets/{assetId}/labels": {
@@ -2370,7 +2805,78 @@
             "$ref": "#/components/responses/Error422"
           }
         },
-        "x-retry-rule": "Même portée, identité, opération et empreinte. Nouvelle vérification des droits ; pas de seconde émission de secret."
+        "x-retry-rule": "Même portée, identité, opération et empreinte. Nouvelle vérification des droits ; pas de seconde émission de secret.",
+        "description": "Émet une nouvelle référence ; une étiquette active existante est révoquée (remplacement d'une étiquette perdue, O7)."
+      },
+      "get": {
+        "operationId": "readLabel",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Lire l'étiquette QR en cours pour l'imprimer à nouveau",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "assets.label",
+        "x-use-cases": [
+          "UC10"
+        ],
+        "x-storage": [
+          "Edge.etiquette",
+          "Edge.bien"
+        ],
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QrReference"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
       }
     },
     "/edge/v1/labels/lookup": {
@@ -2415,7 +2921,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Asset"
+                  "$ref": "#/components/schemas/LabelResolution"
                 }
               }
             }
@@ -2457,7 +2963,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Une référence révoquée est résolue avec l'état « revoked » et sa date : l'étiquette a été remplacée."
       }
     },
     "/edge/v1/assets/{assetId}/inventory": {
@@ -6291,6 +6798,1381 @@
           }
         }
       }
+    },
+    "/edge/v1/organizations": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "get": {
+        "operationId": "listOrganizations",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Lister les organisations du serveur local",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "organizations.read",
+        "x-use-cases": [
+          "UC06",
+          "UC26"
+        ],
+        "x-storage": [
+          "Edge.organisation"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createLocalOrganization",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Créer une organisation sur le serveur local",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "organizations.manage",
+        "x-use-cases": [
+          "UC06",
+          "UC26"
+        ],
+        "x-storage": [
+          "Edge.organisation",
+          "Edge.idempotence"
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Ressource créée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Organization"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationInput"
+              }
+            }
+          }
+        },
+        "x-retry-rule": "Même portée, identité, opération et empreinte. Nouvelle vérification des droits ; pas de seconde émission de secret."
+      }
+    },
+    "/edge/v1/organizations/{organizationId}": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "put": {
+        "operationId": "updateLocalOrganization",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Renommer une organisation",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "organizations.manage",
+        "x-use-cases": [
+          "UC06",
+          "UC26"
+        ],
+        "x-storage": [
+          "Edge.organisation"
+        ],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Organization"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "description": "Révision forte opaque de la ressource."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLocalOrganization",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Supprimer une organisation jamais utilisée",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "organizations.manage",
+        "x-use-cases": [
+          "UC06",
+          "UC26"
+        ],
+        "x-storage": [
+          "Edge.organisation"
+        ],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Opération traitée, sans contenu."
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        },
+        "description": "Suppression réelle admise seulement si l'élément n'a jamais servi (O3) ; sinon 409 et archivage conseillé."
+      }
+    },
+    "/edge/v1/organizations/{organizationId}/archive": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "post": {
+        "operationId": "archiveLocalOrganization",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Archiver une organisation",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "organizations.manage",
+        "x-use-cases": [
+          "UC06",
+          "UC26"
+        ],
+        "x-storage": [
+          "Edge.organisation"
+        ],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Organization"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "description": "Révision forte opaque de la ressource."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        },
+        "description": "Archivage (O3) : masque l'élément, invalide les codes d'enrôlement qui le visent et interdit toute nouvelle affectation ; l'historique reste lisible. Refus 409 si l'élément contient encore des éléments actifs."
+      }
+    },
+    "/edge/v1/organizations/{organizationId}/restore": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "post": {
+        "operationId": "restoreLocalOrganization",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Restaurer une organisation",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "organizations.manage",
+        "x-use-cases": [
+          "UC06",
+          "UC26"
+        ],
+        "x-storage": [
+          "Edge.organisation"
+        ],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Organization"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "description": "Révision forte opaque de la ressource."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        }
+      }
+    },
+    "/edge/v1/sites/{siteId}/archive": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "post": {
+        "operationId": "archiveSite",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Archiver un site",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "sites.manage",
+        "x-use-cases": [
+          "UC06"
+        ],
+        "x-storage": [
+          "Edge.site"
+        ],
+        "parameters": [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Location"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "description": "Révision forte opaque de la ressource."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        },
+        "description": "Archivage (O3) : masque l'élément, invalide les codes d'enrôlement qui le visent et interdit toute nouvelle affectation ; l'historique reste lisible. Refus 409 si l'élément contient encore des éléments actifs."
+      }
+    },
+    "/edge/v1/sites/{siteId}/restore": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "post": {
+        "operationId": "restoreSite",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Restaurer un site",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "sites.manage",
+        "x-use-cases": [
+          "UC06"
+        ],
+        "x-storage": [
+          "Edge.site"
+        ],
+        "parameters": [
+          {
+            "name": "siteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Location"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "description": "Révision forte opaque de la ressource."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        }
+      }
+    },
+    "/edge/v1/groups/{groupId}/archive": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "post": {
+        "operationId": "archiveGroup",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Archiver un groupe",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "groups.manage",
+        "x-use-cases": [
+          "UC06"
+        ],
+        "x-storage": [
+          "Edge.groupe"
+        ],
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Location"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "description": "Révision forte opaque de la ressource."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        },
+        "description": "Archivage (O3) : masque l'élément, invalide les codes d'enrôlement qui le visent et interdit toute nouvelle affectation ; l'historique reste lisible. Refus 409 si l'élément contient encore des éléments actifs."
+      }
+    },
+    "/edge/v1/groups/{groupId}/restore": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "post": {
+        "operationId": "restoreGroup",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Restaurer un groupe",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "groups.manage",
+        "x-use-cases": [
+          "UC06"
+        ],
+        "x-storage": [
+          "Edge.groupe"
+        ],
+        "parameters": [
+          {
+            "name": "groupId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Location"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "description": "Révision forte opaque de la ressource."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        }
+      }
+    },
+    "/edge/v1/assets/{assetId}/lifecycle": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "post": {
+        "operationId": "changeLifecycle",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Changer l'état du cycle de vie d'un poste",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "assets.manage",
+        "x-use-cases": [
+          "UC09",
+          "UC17"
+        ],
+        "x-storage": [
+          "Edge.bien",
+          "Edge.installation",
+          "Edge.evenement_bien"
+        ],
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Asset"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "description": "Révision forte opaque de la ressource."
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Error413"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Error412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Error428"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LifecycleChange"
+              }
+            }
+          }
+        },
+        "description": "O6 : la maintenance suspend les nouvelles alertes jusqu'à sa fin prévue ; la réforme est définitive et révoque l'installation."
+      }
+    },
+    "/edge/v1/assets/{assetId}/events": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "get": {
+        "operationId": "listAssetEvents",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Lire l'historique du poste (nom, cycle de vie, étiquettes QR)",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "assets.read",
+        "x-use-cases": [
+          "UC09"
+        ],
+        "x-storage": [
+          "Edge.evenement_bien"
+        ],
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetEventPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/edge/v1/tags": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "get": {
+        "operationId": "listTags",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Lister les étiquettes techniques utilisées",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "assets.read",
+        "x-use-cases": [
+          "UC12"
+        ],
+        "x-storage": [
+          "Edge.tag_bien"
+        ],
+        "parameters": [
+          {
+            "name": "X-Organization-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        }
+      }
+    },
+    "/edge/v1/refusals": {
+      "servers": [
+        {
+          "url": "https://edge.example.invalid"
+        }
+      ],
+      "get": {
+        "operationId": "listRefusals",
+        "tags": [
+          "Parc local"
+        ],
+        "summary": "Lister les agents inconnus (tentatives refusées)",
+        "security": [
+          {
+            "LocalSession": []
+          }
+        ],
+        "x-permission": "enrollment.invite",
+        "x-use-cases": [
+          "UC01",
+          "UC08"
+        ],
+        "x-storage": [
+          "Edge.refus"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opération traitée ; vérifier chaque résultat pour les lots.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefusalPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error404"
+          },
+          "429": {
+            "$ref": "#/components/responses/Error429"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error503"
+          }
+        },
+        "description": "Journal propre à l'instance, sans secret (O10) ; aucune admission automatique."
+      }
     }
   },
   "components": {
@@ -6430,7 +8312,8 @@
         },
         "required": [
           "groupId"
-        ]
+        ],
+        "description": "« assetId » : code réservé à un poste existant dont l'installation précédente est révoquée ou absente (réenrôlement, O9)."
       },
       "Invitation": {
         "type": "object",
@@ -7276,6 +9159,64 @@
           },
           "maintenance": {
             "type": "boolean"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "siteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "installationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hostname": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "serial": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "responsible": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40,
+              "pattern": "^[^\\sA-Z]+$"
+            },
+            "minItems": 0,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "lifecycle": {
+            "type": "string",
+            "enum": [
+              "inService",
+              "inStock",
+              "maintenance",
+              "retired"
+            ]
+          },
+          "maintenanceUntil": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "labelReference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
         },
         "required": [
@@ -7285,8 +9226,11 @@
           "revision",
           "agent",
           "health",
-          "maintenance"
-        ]
+          "maintenance",
+          "lifecycle",
+          "tags"
+        ],
+        "description": "Fiche d'un poste. « maintenance » vaut vrai si et seulement si « lifecycle » vaut « maintenance ». « name » est le nom d'usage modifiable ; « hostname » est le nom Windows relevé par l'agent (O2, ADR 0016)."
       },
       "AssetInput": {
         "type": "object",
@@ -7305,6 +9249,30 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120
+          },
+          "responsible": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40,
+              "pattern": "^[^\\sA-Z]+$"
+            },
+            "minItems": 0,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "lifecycle": {
+            "type": "string",
+            "enum": [
+              "inService",
+              "inStock"
+            ]
           }
         },
         "required": [
@@ -7325,15 +9293,17 @@
             "minLength": 1,
             "maxLength": 240
           },
-          "responsibleRef": {
+          "responsible": {
             "type": "string",
-            "format": "uuid"
+            "minLength": 1,
+            "maxLength": 120
           }
         },
         "required": [
           "groupId",
           "reason"
-        ]
+        ],
+        "description": "Clôt l'affectation en cours et en ouvre une nouvelle (changement de groupe ou de responsable). Sans « responsible », le poste n'a pas de responsable désigné."
       },
       "SiteInput": {
         "type": "object",
@@ -7346,13 +9316,24 @@
           },
           "prefix": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 12
+            "minLength": 2,
+            "maxLength": 8,
+            "pattern": "^[A-Z0-9]{2,8}$"
           },
           "timeZone": {
             "type": "string",
             "minLength": 1,
             "maxLength": 60
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
           }
         },
         "required": [
@@ -7408,6 +9389,44 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prefix": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 8,
+            "pattern": "^[A-Z0-9]{2,8}$"
+          },
+          "timeZone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "assetCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "numbersIssued": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -7423,8 +9442,9 @@
         "properties": {
           "reference": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 120
+            "pattern": "^DTSM-[0-9A-HJKMNP-TV-Z]{16}$",
+            "minLength": 21,
+            "maxLength": 21
           },
           "assetId": {
             "type": "string",
@@ -7434,6 +9454,21 @@
             "type": "string",
             "format": "date-time",
             "pattern": "Z$"
+          },
+          "assetNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "assetName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "organizationName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
           }
         },
         "required": [
@@ -9750,6 +11785,468 @@
         "required": [
           "incident",
           "transitions"
+        ]
+      },
+      "Organization": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "siteCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "siteCount",
+          "revision"
+        ]
+      },
+      "OrganizationPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Organization"
+            },
+            "minItems": 0,
+            "maxItems": 200
+          },
+          "nextCursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AssetUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "serial": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40,
+              "pattern": "^[^\\sA-Z]+$"
+            },
+            "minItems": 0,
+            "maxItems": 20,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "name",
+          "tags"
+        ],
+        "description": "Modification du nom d'usage, du numéro de série (postes sans agent) et des étiquettes techniques. Le responsable se change par une affectation."
+      },
+      "LifecycleChange": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "lifecycle": {
+            "type": "string",
+            "enum": [
+              "inService",
+              "inStock",
+              "maintenance",
+              "retired"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "maintenanceUntil": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          }
+        },
+        "required": [
+          "lifecycle",
+          "reason"
+        ],
+        "description": "« maintenanceUntil » n'est admis qu'avec « maintenance ». « retired » est définitif et révoque l'installation."
+      },
+      "Assignment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "groupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "groupName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "siteId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "siteName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "responsible": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "server",
+              "localAdministrator",
+              "user"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "id",
+          "groupId",
+          "groupName",
+          "siteId",
+          "siteName",
+          "startedAt",
+          "actor",
+          "reason"
+        ]
+      },
+      "AssignmentPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Assignment"
+            },
+            "minItems": 0,
+            "maxItems": 200
+          },
+          "nextCursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "AssetEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "registered",
+              "renamed",
+              "lifecycle",
+              "labelIssued",
+              "labelReplaced",
+              "reenrolled"
+            ]
+          },
+          "actor": {
+            "type": "string",
+            "enum": [
+              "server",
+              "localAdministrator",
+              "user"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "detail": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "to": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "lifecycle": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "maintenanceUntil": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": []
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "actor",
+          "detail"
+        ]
+      },
+      "AssetEventPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetEvent"
+            },
+            "minItems": 0,
+            "maxItems": 200
+          },
+          "nextCursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "LabelResolution": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assetNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          }
+        },
+        "required": [
+          "reference",
+          "status",
+          "assetId",
+          "assetNumber"
+        ]
+      },
+      "TagList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 40,
+              "pattern": "^[^\\sA-Z]+$"
+            },
+            "minItems": 0,
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "Refusal": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "enrollment",
+              "connection"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "codeUnknown",
+              "codeExpired",
+              "codeUsed",
+              "tooManyAttempts",
+              "invalidRequest",
+              "unknownAuthority",
+              "certificateRevoked",
+              "certificateExpired",
+              "assetRetired"
+            ]
+          },
+          "address": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 45
+          },
+          "machine": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "firstAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "lastAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "Z$"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "reason",
+          "address",
+          "firstAt",
+          "lastAt",
+          "count"
+        ]
+      },
+      "RefusalPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Refusal"
+            },
+            "minItems": 0,
+            "maxItems": 200
+          },
+          "nextCursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "items"
         ]
       }
     },
