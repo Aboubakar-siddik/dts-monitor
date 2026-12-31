@@ -1,4 +1,4 @@
-import type { EdgeContext, PolicyParameters } from '../bootstrap/edge-context';
+import type { PolicyParameters } from '../bootstrap/organization-setup';
 import type { Queryable } from '../database/database';
 
 /** Politique active du périmètre de l'organisation. */
@@ -16,18 +16,24 @@ export interface CollectionPolicyBody {
   inventoryHours: number;
 }
 
-/** Lit la politique active ; son absence est une incohérence (créée au démarrage). */
+/**
+ * Lit la politique active du périmètre de l'organisation ; son absence est une incohérence (créée avec
+ * l'organisation, ADR 0016).
+ */
 export async function readActivePolicy(
   client: Queryable,
-  context: EdgeContext,
+  organizationId: string,
 ): Promise<ActivePolicy> {
   const result = await client.query<{ id: string; version: string; parametres: PolicyParameters }>(
-    'SELECT id, version, parametres FROM politique WHERE org_id = $1 AND perimetre_id = $2 AND active',
-    [context.organizationId, context.perimeterId],
+    `SELECT p.id, p.version, p.parametres
+       FROM politique p
+       JOIN perimetre pe ON pe.org_id = p.org_id AND pe.id = p.perimetre_id
+      WHERE p.org_id = $1 AND pe.nature = 'organisation' AND pe.cible_ref = $1 AND p.active`,
+    [organizationId],
   );
   const row = result.rows[0];
   if (row === undefined) {
-    throw new Error('Aucune politique active : le contexte du serveur est incomplet.');
+    throw new Error(`Aucune politique active pour l'organisation ${organizationId}.`);
   }
   return { id: row.id, revision: Number(row.version), parameters: row.parametres };
 }

@@ -12,6 +12,12 @@ import { EnrollmentService } from './enrollment/enrollment.service';
 import { SeriesService } from './history/series.service';
 import { AdminGuard, AgentEndpointGuard, AgentIdentityGuard } from './http/guards';
 import { ProblemFilter } from './http/problem.filter';
+import { AssetsService } from './parc/assets.service';
+import { LabelsService } from './parc/labels.service';
+import { LocationsService } from './parc/locations.service';
+import { OrganizationsService } from './parc/organizations.service';
+import { ParcController } from './parc/parc.controller';
+import { RefusalsService } from './parc/refusals';
 import { EDGE_RUNTIME, type EdgeRuntime } from './runtime';
 
 /**
@@ -23,7 +29,7 @@ export class EdgeModule {
   static forRoot(runtime: EdgeRuntime): DynamicModule {
     return {
       module: EdgeModule,
-      controllers: [EnrollmentController, AgentController, AdminController],
+      controllers: [EnrollmentController, AgentController, AdminController, ParcController],
       providers: [
         { provide: EDGE_RUNTIME, useValue: runtime },
         { provide: APP_FILTER, useClass: ProblemFilter },
@@ -34,6 +40,11 @@ export class EdgeModule {
         SeriesService,
         RulesService,
         IncidentsService,
+        OrganizationsService,
+        LocationsService,
+        AssetsService,
+        LabelsService,
+        RefusalsService,
         AgentEndpointGuard,
         AgentIdentityGuard,
         AdminGuard,

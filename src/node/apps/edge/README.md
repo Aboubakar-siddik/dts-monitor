@@ -37,6 +37,29 @@ Fichier `edge-config.json` du dossier de données (par défaut `%ProgramData%\Dt
 | GET | `/admin/v1/installations/{id}` | Fiche : dernier inventaire, dernière valeur de chaque mesure |
 | POST | `/admin/v1/installations/{id}/revocations` | Révocation ; corps `{ "reason": "…" }` |
 
+Depuis le lot 5.5 (ADR 0016), l'en-tête `X-Organization-Id` choisit l'organisation (organisation principale du
+serveur par défaut) ; les modifications de ressources versionnées exigent `If-Match: "révision"` (ETag renvoyé). Le
+code d'enrôlement accepte `{ "groupId"?: uuid, "assetId"?: uuid }` (réenrôlement d'un poste existant).
+
+| Méthode | Chemin | Rôle (schémas du contrat 0.6.0) |
+|---|---|---|
+| GET, POST | `/admin/v1/organizations` | Organisations (`OrganizationPage`, `OrganizationInput` → `Organization`) |
+| PUT, DELETE | `/admin/v1/organizations/{id}` | Renommage ; suppression d'une organisation jamais utilisée |
+| POST | `/admin/v1/organizations/{id}/archive`, `…/restore` | Archivage (sites archivés au préalable), restauration |
+| GET | `/admin/v1/locations?includeArchived=` | Sites et groupes (`LocationPage`) |
+| POST, PUT, DELETE | `/admin/v1/sites`, `/admin/v1/sites/{id}` | `SiteInput` ; préfixe figé dès qu'un numéro est émis |
+| POST, PUT, DELETE | `/admin/v1/groups`, `/admin/v1/groups/{id}` | `GroupInput` ; déplacement vers un autre site de l'organisation |
+| POST | `/admin/v1/sites/{id}/archive`, `…/restore`, idem pour `groups` | Archivage, restauration |
+| GET, POST | `/admin/v1/assets` | Recherche (`q`, `groupId`, `siteId`, `tag`, `lifecycle`, `includeRetired`) ; enregistrement manuel (`AssetInput`) |
+| GET, PUT | `/admin/v1/assets/{id}` | Fiche (`Asset`) ; renommage, série d'un poste sans agent, étiquettes (`AssetUpdate`) |
+| POST | `/admin/v1/assets/{id}/lifecycle` | Cycle de vie (`LifecycleChange`) : maintenance, stock, réforme |
+| GET, POST | `/admin/v1/assets/{id}/assignments` | Historique des affectations ; déplacement ou changement de responsable (`AssignmentInput`) |
+| GET | `/admin/v1/assets/{id}/events` | Historique du poste (`AssetEventPage`) |
+| GET, POST | `/admin/v1/assets/{id}/labels` | Étiquette QR en cours ; émission ou remplacement (`QrReference`) |
+| POST | `/admin/v1/labels/lookup` | Résolution d'une référence scannée (`LabelResolution`), sur tout le serveur sans en-tête d'organisation |
+| GET | `/admin/v1/tags` | Étiquettes techniques utilisées (`TagList`) |
+| GET | `/admin/v1/refusals` | Agents inconnus : enrôlements et connexions refusés (`RefusalPage`) |
+
 ## Commandes
 
 ```powershell

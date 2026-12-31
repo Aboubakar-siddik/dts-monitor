@@ -298,8 +298,11 @@ export class IncidentsService {
   }
 
   /** Incidents du plus récent au plus ancien (date d'ouverture), pages de 200 au plus. */
-  async list(query: IncidentQuery): Promise<{ items: IncidentBody[]; nextCursor?: string }> {
-    const { database, context } = this.runtime;
+  async list(
+    organizationId: string,
+    query: IncidentQuery,
+  ): Promise<{ items: IncidentBody[]; nextCursor?: string }> {
+    const { database } = this.runtime;
     const after = decodeCursor(query.cursor);
     const rows = await database.query<IncidentRow>(
       `${INCIDENT_SELECT}
@@ -310,7 +313,7 @@ export class IncidentsService {
        ORDER BY inc.ouvert_le DESC, inc.id DESC
        LIMIT $7`,
       [
-        context.organizationId,
+        organizationId,
         query.state ?? null,
         query.active ?? null,
         query.assetId ?? null,
@@ -329,10 +332,11 @@ export class IncidentsService {
 
   /** Incident et historique de ses transitions. */
   async detail(
+    organizationId: string,
     id: string,
   ): Promise<{ incident: IncidentBody; transitions: IncidentTransitionBody[] }> {
-    const { database, context } = this.runtime;
-    const incident = await this.read(database, id);
+    const { database } = this.runtime;
+    const incident = await this.read(database, organizationId, id);
     const transitions = await database.query<{
       revision: string;
       date_action: Date;
@@ -342,7 +346,7 @@ export class IncidentsService {
     }>(
       `SELECT revision, date_action, etat, acteur, commentaire FROM transition
         WHERE org_id = $1 AND incident_id = $2 ORDER BY revision`,
-      [context.organizationId, id],
+      [organizationId, id],
     );
     return {
       incident,
@@ -367,6 +371,7 @@ export class IncidentsService {
    * concurrente, y compris celle du serveur.
    */
   async transition(
+    organizationId: string,
     id: string,
     ifMatch: string | undefined,
     request: { action: 'acknowledge' | 'assign' | 'close' | 'reopen'; comment?: string },
@@ -391,10 +396,10 @@ export class IncidentsService {
       );
     }
     const action = request.action;
-    const { database, context, clock } = this.runtime;
+    const { database, clock } = this.runtime;
     const now = clock.now();
     await database.transaction(async (client) => {
-      const current = await this.read(client, id);
+      const current = await this.read(client, organizationId, id);
       if (current.revision !== expected) {
         throw new ProblemException(
           412,
@@ -405,7 +410,7 @@ export class IncidentsService {
       }
       const target = nextState(current.state, action);
       try {
-        const changed = await changeIncidentState(client, context.organizationId, {
+        const changed = await changeIncidentState(client, organizationId, {
           id,
           expectedRevision: expected,
           state: target,
@@ -433,15 +438,12 @@ export class IncidentsService {
         correlation: traceId,
       });
     });
-    return this.read(database, id);
+    return this.read(database, organizationId, id);
   }
 
-  private async read(client: Queryable, id: string): Promise<IncidentBody> {
+  private async read(client: Queryable, organizationId: string, id: string): Promise<IncidentBody> {
     const row = (
-      await client.query<IncidentRow>(`${INCIDENT_SELECT} AND inc.id = $2`, [
-        this.runtime.context.organizationId,
-        id,
-      ])
+      await client.query<IncidentRow>(`${INCIDENT_SELECT} AND inc.id = $2`, [organizationId, id])
     ).rows[0];
     if (row === undefined) {
       throw new ProblemException(404, 'INCIDENT_UNKNOWN', 'Incident inconnu');

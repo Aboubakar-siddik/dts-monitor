@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { audit } from '../audit/audit';
-import type { EdgeContext } from '../bootstrap/edge-context';
 import { toContractDate } from '../common/clock';
 import { ProblemException, Problems } from '../common/problem';
-import type { Database, Queryable } from '../database/database';
+import type { Queryable } from '../database/database';
 import { EDGE_RUNTIME, type EdgeRuntime } from '../runtime';
 
 /** Nature d'une règle : seuil sur une mesure, santé SMART de l'inventaire ou perte de contact. */
@@ -198,31 +197,29 @@ export const DEFAULT_RULES: readonly {
   },
 ];
 
-/** Insère la version 1 des règles du catalogue absentes (idempotent, sous verrou consultatif). */
-export async function ensureDefaultRules(
-  database: Database,
-  context: EdgeContext,
+/** Insère la version 1 des règles du catalogue absentes pour une organisation (idempotent). */
+export async function insertDefaultRules(
+  client: Queryable,
+  organizationId: string,
+  perimeterId: string,
   now: Date,
 ): Promise<void> {
-  await database.transaction(async (client) => {
-    await client.query('SELECT pg_advisory_xact_lock(72115004)');
-    for (const rule of DEFAULT_RULES) {
-      await client.query(
-        `INSERT INTO regle (org_id, id, code, version, perimetre_id, indicateur, parametres, active, cree_le)
-         SELECT $1, $2, $3, 1, $4, $5, $6, true, $7
-          WHERE NOT EXISTS (SELECT 1 FROM regle WHERE org_id = $1 AND code = $3)`,
-        [
-          context.organizationId,
-          randomUUID(),
-          rule.code,
-          context.perimeterId,
-          rule.metric,
-          JSON.stringify(rule.parameters),
-          now,
-        ],
-      );
-    }
-  });
+  for (const rule of DEFAULT_RULES) {
+    await client.query(
+      `INSERT INTO regle (org_id, id, code, version, perimetre_id, indicateur, parametres, active, cree_le)
+       SELECT $1, $2, $3, 1, $4, $5, $6, true, $7
+        WHERE NOT EXISTS (SELECT 1 FROM regle WHERE org_id = $1 AND code = $3)`,
+      [
+        organizationId,
+        randomUUID(),
+        rule.code,
+        perimeterId,
+        rule.metric,
+        JSON.stringify(rule.parameters),
+        now,
+      ],
+    );
+  }
 }
 
 interface RuleRow {
@@ -348,21 +345,26 @@ export function applyRuleUpdate(current: RuleParameters, update: RuleUpdate): Ru
 export class RulesService {
   constructor(@Inject(EDGE_RUNTIME) private readonly runtime: EdgeRuntime) {}
 
-  async list(): Promise<{ items: RuleBody[] }> {
-    const rules = await readActiveRules(this.runtime.database, this.runtime.context.organizationId);
+  async list(organizationId: string): Promise<{ items: RuleBody[] }> {
+    const rules = await readActiveRules(this.runtime.database, organizationId);
     return { items: rules.map(toRuleBody) };
   }
 
   /** Crée la version suivante si la version attendue est la version active ; sans changement, rien n'est créé. */
-  async update(code: string, update: RuleUpdate, traceId: string): Promise<RuleBody> {
-    const { database, context, clock } = this.runtime;
+  async update(
+    organizationId: string,
+    code: string,
+    update: RuleUpdate,
+    traceId: string,
+  ): Promise<RuleBody> {
+    const { database, clock } = this.runtime;
     const now = clock.now();
     return database.transaction(async (client) => {
       const row = (
         await client.query<RuleRow & { perimetre_id: string }>(
           `SELECT id, code, version, indicateur, parametres, cree_le, perimetre_id FROM regle
             WHERE org_id = $1 AND code = $2 AND active FOR UPDATE`,
-          [context.organizationId, code],
+          [organizationId, code],
         )
       ).rows[0];
       if (row === undefined) {
@@ -388,14 +390,14 @@ export class RulesService {
         createdAt: now,
       };
       await client.query('UPDATE regle SET active = false WHERE org_id = $1 AND id = $2', [
-        context.organizationId,
+        organizationId,
         current.id,
       ]);
       await client.query(
         `INSERT INTO regle (org_id, id, code, version, perimetre_id, indicateur, parametres, active, cree_le)
          VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8)`,
         [
-          context.organizationId,
+          organizationId,
           next.id,
           code,
           next.version,

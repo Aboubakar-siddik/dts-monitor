@@ -34,12 +34,21 @@ détection des agents inconnus, le cycle de vie du matériel et l'état « En ma
   `AssignmentInput` (`responsible` en texte remplace `responsibleRef`) et `QrReference` ; opérations d'organisation,
   d'archivage, de suppression, de renommage, de cycle de vie, d'historiques, d'étiquettes et d'agents inconnus.
   L'API de l'agent est inchangée : aucune nouvelle version de l'agent.
-- **Migration `0004_organisation_parc.sql`** : `organisation.revision`, `bien.cycle`, `bien.maintenance_fin`, tables
+- **Migration `0004_organisation_parc.sql`** : `organisation.revision`, `bien.cycle`, `bien.maintenance_fin`, `bien.nom_personnalise` (l'inventaire ne remplace plus un nom choisi), tables
   `affectation`, `tag_bien`, `etiquette`, `evenement_bien`, `refus`, colonne `invitation.bien_cible`.
-- **Dictionnaire 2.12 révisé** : 95 tables, 672 colonnes, 167 références.
+- **Dictionnaire 2.12 révisé** : 95 tables, 673 colonnes, 167 références.
 - Écart avec le dictionnaire 2.12 initial : `affectation.responsable_ref` (référence) devient `responsable` (texte),
   `affectation.auteur_id` (compte) devient `auteur` / `auteur_ref` en attendant les comptes du lot 5.6 ; la référence
   QR est unique sur tout le serveur (et non par entreprise) pour que la recherche multi-organisations reste sans
   ambiguïté.
+- **Serveur rendu multi-organisations** (constat de l'étape 2) : l'agent est rattaché à l'organisation de son
+  installation (recherche du certificat sans organisation présupposée), le code d'enrôlement est cherché dans toutes
+  les organisations actives, la politique et les règles sont lues par organisation, l'évaluation des alertes et
+  l'agrégation parcourent toutes les organisations actives. Chaque organisation créée reçoit son périmètre, sa
+  politique révision 1 et le catalogue de règles. Index ajoutés : `certificat(empreinte)`, `invitation(empreinte)`,
+  `demande(id)`.
+- **Limite** : les agrégats journaliers d'une organisation suivent le fuseau de son plus ancien site actif ; des sites
+  d'une même organisation dans des fuseaux différents partagent ce découpage.
+- **Nom personnalisé** : `bien.nom_personnalise` empêche l'inventaire de remplacer un nom choisi par le nom Windows.
 - Les comptes techniciens par organisation et la séparation par politiques SQL restent au lot 5.6 : d'ici là,
   l'administrateur local voit toutes les organisations du serveur.

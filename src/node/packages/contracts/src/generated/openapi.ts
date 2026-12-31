@@ -1558,6 +1558,9 @@ export interface components {
             /** Format: date-time */
             maintenanceUntil?: string;
             labelReference?: string;
+            /** Format: date-time */
+            announcedAt?: string;
+            activeIncidents?: number;
         };
         AssetInput: {
             name: string;
@@ -2211,6 +2214,8 @@ export interface components {
             assetNumber: string;
             /** Format: date-time */
             revokedAt?: string;
+            /** Format: uuid */
+            organizationId?: string;
         };
         TagList: {
             items: string[];

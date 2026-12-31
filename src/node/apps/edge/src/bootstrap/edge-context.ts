@@ -3,22 +3,14 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Database } from '../database/database';
 import { EDGE_VERSION } from '../version';
+import { provisionOrganization } from './organization-setup';
 
-/** Politique initiale (révision 1) : identique à la politique locale de l'agent (30 s, 60 s, 24 h). */
-export const INITIAL_POLICY = {
-  heartbeatSeconds: 30,
-  sampleSeconds: 60,
-  inventoryHours: 24,
-} as const;
+export { INITIAL_POLICY, type PolicyParameters } from './organization-setup';
 
-/** Paramètres d'une politique de collecte. */
-export interface PolicyParameters {
-  heartbeatSeconds: number;
-  sampleSeconds: number;
-  inventoryHours: number;
-}
-
-/** Contexte unique de la tranche minimale : un serveur, une organisation, un site, un groupe, un périmètre. */
+/**
+ * Contexte de démarrage : le serveur et son organisation principale (la plus ancienne), avec un site et un groupe par
+ * défaut. Les autres organisations (ADR 0016, O1) sont adressées explicitement par l'API d'administration.
+ */
 export interface EdgeContext {
   readonly serverId: string;
   readonly organizationId: string;
@@ -63,7 +55,7 @@ export async function ensureEdgeContext(database: Database, now: Date): Promise<
 
     let organization = (
       await client.query<{ id: string; nom: string }>(
-        "SELECT id, nom FROM organisation WHERE statut = 'active' ORDER BY cree_le LIMIT 1",
+        "SELECT id, nom FROM organisation WHERE statut = 'active' ORDER BY cree_le, id LIMIT 1",
       )
     ).rows[0];
     if (organization === undefined) {
@@ -105,30 +97,7 @@ export async function ensureEdgeContext(database: Database, now: Date): Promise<
       ]);
     }
 
-    let perimeter = (
-      await client.query<{ id: string }>(
-        "SELECT id FROM perimetre WHERE org_id = $1 AND nature = 'organisation' AND cible_ref = $1",
-        [orgId],
-      )
-    ).rows[0];
-    if (perimeter === undefined) {
-      perimeter = { id: randomUUID() };
-      await client.query(
-        "INSERT INTO perimetre (org_id, id, nature, cible_ref) VALUES ($1, $2, 'organisation', $1)",
-        [orgId, perimeter.id],
-      );
-    }
-
-    const policy = await client.query(
-      'SELECT 1 FROM politique WHERE org_id = $1 AND perimetre_id = $2 AND active',
-      [orgId, perimeter.id],
-    );
-    if (policy.rowCount === 0) {
-      await client.query(
-        'INSERT INTO politique (org_id, id, perimetre_id, version, parametres, active, cree_le) VALUES ($1, $2, $3, 1, $4, true, $5)',
-        [orgId, randomUUID(), perimeter.id, JSON.stringify(INITIAL_POLICY), now],
-      );
-    }
+    const perimeterId = await provisionOrganization(client, orgId, now);
 
     return {
       serverId: server.id,
@@ -138,7 +107,7 @@ export async function ensureEdgeContext(database: Database, now: Date): Promise<
       siteName: site.nom,
       sitePrefix: site.prefixe,
       defaultGroupId: group.id,
-      perimeterId: perimeter.id,
+      perimeterId,
     };
   });
 }

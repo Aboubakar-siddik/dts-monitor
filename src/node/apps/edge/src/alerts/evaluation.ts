@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { readActivePolicy } from '../agent/policy';
+import { activeOrganizationIds } from '../bootstrap/organization-setup';
 import type { Queryable } from '../database/database';
 import { VOLUME_CADENCE_SECONDS } from '../history/aggregation';
+import { purgeRefusals } from '../parc/refusals';
 import type { EdgeRuntime } from '../runtime';
 import {
   type ActiveIncident,
@@ -54,34 +57,52 @@ interface WindowRow {
  * Toute décision est prise avec contrôle de révision : une décision humaine concurrente n'est jamais écrasée.
  */
 export async function runEvaluation(runtime: EdgeRuntime): Promise<EvaluationReport> {
-  const { database, context, clock } = runtime;
+  const { database, clock } = runtime;
   const now = clock.now();
   const report: EvaluationReport = { opened: 0, reopened: 0, resolved: 0, closed: 0 };
-  const policy = await readActivePolicy(database, context);
-  const rules = (await readActiveRules(database, context.organizationId)).filter(
+  for (const organizationId of await activeOrganizationIds(database)) {
+    await evaluateOrganization(runtime, organizationId, now, report);
+  }
+  await purgeRefusals(database, now);
+  return report;
+}
+
+/** Évaluation d'une organisation, dans sa propre transaction (ADR 0016, O1). */
+async function evaluateOrganization(
+  runtime: EdgeRuntime,
+  organizationId: string,
+  now: Date,
+  report: EvaluationReport,
+): Promise<void> {
+  const { database } = runtime;
+  const policy = await readActivePolicy(database, organizationId);
+  const rules = (await readActiveRules(database, organizationId)).filter(
     (rule) => rule.parameters.enabled,
   );
 
   await database.transaction(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(72115005)');
+    await endMaintenance(client, organizationId, now);
+    const muted = await mutedAssets(client, organizationId);
     for (const rule of rules) {
       let findings: Finding[];
       if (rule.parameters.kind === 'measurement') {
         const cadence =
           rule.metric === 'volume.free' ? VOLUME_CADENCE_SECONDS : policy.parameters.sampleSeconds;
-        findings = await measurementFindings(client, context.organizationId, rule, cadence, now);
+        findings = await measurementFindings(client, organizationId, rule, cadence, now);
       } else if (rule.parameters.kind === 'smart') {
-        findings = await smartFindings(client, context.organizationId, rule);
+        findings = await smartFindings(client, organizationId, rule);
       } else {
         findings = await contactFindings(
           client,
-          context.organizationId,
+          organizationId,
           rule,
           now,
           now.getTime() - runtime.startedAt.getTime() >= REOBSERVATION_MS,
         );
       }
-      await apply(client, context.organizationId, rule, findings, now, report);
+      const silenced = rule.parameters.kind === 'contact' ? muted.contact : muted.all;
+      await apply(client, organizationId, rule, findings, now, report, silenced);
     }
 
     const resolved = await client.query<{ id: string; revision: string }>(
@@ -89,11 +110,11 @@ export async function runEvaluation(runtime: EdgeRuntime): Promise<EvaluationRep
         WHERE inc.org_id = $1 AND inc.etat = 'resolved'
           AND (SELECT max(t.date_action) FROM transition t
                 WHERE t.org_id = inc.org_id AND t.incident_id = inc.id AND t.etat = 'resolved') <= $2`,
-      [context.organizationId, new Date(now.getTime() - AUTO_CLOSE_MS)],
+      [organizationId, new Date(now.getTime() - AUTO_CLOSE_MS)],
     );
     for (const row of resolved.rows) {
       if (
-        await changeIncidentState(client, context.organizationId, {
+        await changeIncidentState(client, organizationId, {
           id: row.id,
           expectedRevision: Number(row.revision),
           state: 'closed',
@@ -109,10 +130,43 @@ export async function runEvaluation(runtime: EdgeRuntime): Promise<EvaluationRep
     await client.query(
       `INSERT INTO etat_traitement (org_id, cle, valeur, mis_a_jour_le) VALUES ($1, 'evaluation', $2, $2)
        ON CONFLICT (org_id, cle) DO UPDATE SET valeur = EXCLUDED.valeur, mis_a_jour_le = EXCLUDED.mis_a_jour_le`,
-      [context.organizationId, now],
+      [organizationId, now],
     );
   });
-  return report;
+}
+
+/**
+ * Postes dont les alertes sont suspendues (ADR 0016, O6) : en maintenance ou réformés pour toutes les règles, plus
+ * les postes en stock pour la perte de contact. Un incident en cours peut toujours se rétablir.
+ */
+async function mutedAssets(
+  client: Queryable,
+  organizationId: string,
+): Promise<{ all: ReadonlySet<string>; contact: ReadonlySet<string> }> {
+  const rows = await client.query<{ id: string; cycle: string }>(
+    "SELECT id, cycle FROM bien WHERE org_id = $1 AND cycle IN ('maintenance', 'retired', 'inStock')",
+    [organizationId],
+  );
+  const all = new Set(rows.rows.filter((row) => row.cycle !== 'inStock').map((row) => row.id));
+  const contact = new Set(rows.rows.map((row) => row.id));
+  return { all, contact };
+}
+
+/** Fin de maintenance prévue atteinte : retour automatique en service, inscrit dans l'historique du poste. */
+async function endMaintenance(client: Queryable, organizationId: string, now: Date): Promise<void> {
+  const ended = await client.query<{ id: string }>(
+    `UPDATE bien SET cycle = 'inService', maintenance_fin = NULL, revision = revision + 1
+      WHERE org_id = $1 AND cycle = 'maintenance' AND maintenance_fin IS NOT NULL AND maintenance_fin <= $2
+      RETURNING id`,
+    [organizationId, now],
+  );
+  for (const row of ended.rows) {
+    await client.query(
+      `INSERT INTO evenement_bien (org_id, id, bien_id, date_action, nature, detail, motif, auteur)
+       VALUES ($1, $2, $3, $4, 'lifecycle', $5, 'Fin de maintenance prévue atteinte', 'server')`,
+      [organizationId, randomUUID(), row.id, now, JSON.stringify({ lifecycle: 'inService' })],
+    );
+  }
 }
 
 async function apply(
@@ -122,12 +176,16 @@ async function apply(
   findings: readonly Finding[],
   now: Date,
   report: EvaluationReport,
+  silenced: ReadonlySet<string>,
 ): Promise<void> {
   const incidents = await activeIncidents(client, organizationId, rule.code);
   for (const finding of findings) {
     const existing: ActiveIncident | undefined = incidents.get(
       incidentKey(finding.assetId, finding.component),
     );
+    if (finding.breached && silenced.has(finding.assetId)) {
+      continue;
+    }
     if (finding.breached) {
       if (existing === undefined) {
         await openIncident(client, organizationId, {

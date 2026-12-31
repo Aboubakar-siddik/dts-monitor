@@ -355,7 +355,7 @@ export class BatchIngestionService {
       );
     }
 
-    // Le relevé le plus récent donne son nom et son numéro de série au bien.
+    // Le relevé le plus récent donne son nom (sauf nom choisi par l'administrateur, ADR 0016 O2) et son numéro de série.
     const newer = await client.query(
       'SELECT 1 FROM inventaire WHERE org_id = $1 AND installation_id = $2 AND releve_le > $3 LIMIT 1',
       [agent.organizationId, agent.installationId, snapshot.observedAt],
@@ -366,9 +366,11 @@ export class BatchIngestionService {
       )?.serial;
       await client.query(
         `UPDATE bien
-            SET nom = coalesce($3, nom), serie = coalesce($4, serie), revision = revision + 1
+            SET nom = CASE WHEN nom_personnalise THEN nom ELSE coalesce(left($3, 160), nom) END,
+                serie = coalesce($4, serie), revision = revision + 1
           WHERE org_id = $1 AND id = $2
-            AND (nom IS DISTINCT FROM coalesce($3, nom) OR serie IS DISTINCT FROM coalesce($4, serie))`,
+            AND ((NOT nom_personnalise AND nom IS DISTINCT FROM coalesce(left($3, 160), nom))
+                 OR serie IS DISTINCT FROM coalesce($4, serie))`,
         [agent.organizationId, agent.assetId, snapshot.hostName ?? null, systemSerial ?? null],
       );
     }

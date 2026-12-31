@@ -8,8 +8,8 @@ import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import express from 'express';
 import { runEvaluation } from './alerts/evaluation';
-import { ensureDefaultRules } from './alerts/rules';
 import { ensureAdminToken, ensureEdgeContext } from './bootstrap/edge-context';
+import { provisionAllOrganizations } from './bootstrap/organization-setup';
 import { type Clock, SystemClock } from './common/clock';
 import { FailureLimiter } from './common/failure-limiter';
 import type { EdgeConfig } from './config/edge-config';
@@ -79,7 +79,7 @@ export async function startEdgeServer(
   };
   try {
     const context = await ensureEdgeContext(database, clock.now());
-    await ensureDefaultRules(database, context, clock.now());
+    await provisionAllOrganizations(database, clock.now());
     const pki = await PkiService.open(config.dataDirectory, () => clock.now(), names);
     const runtime: EdgeRuntime = {
       config,

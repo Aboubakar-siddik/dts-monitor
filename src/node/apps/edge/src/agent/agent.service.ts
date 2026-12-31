@@ -28,9 +28,9 @@ export class AgentService {
     agent: AgentIdentity,
     heartbeat: { agentVersion: string; powerEvent?: 'suspend' | 'shutdown' },
   ): Promise<{ receivedAt: string; policyRevision: number }> {
-    const { database, context, clock } = this.runtime;
+    const { database, clock } = this.runtime;
     const now = clock.now();
-    const policy = await readActivePolicy(database, context);
+    const policy = await readActivePolicy(database, agent.organizationId);
     const announcement = heartbeat.powerEvent ?? null;
     await database.query(
       `INSERT INTO presence (org_id, installation_id, derniere_vie, etat, seuil_secondes, annonce, annonce_le)
@@ -55,8 +55,8 @@ export class AgentService {
 
   /** Politique en vigueur ; l'envoi est noté « proposée » jusqu'au résultat de l'agent. */
   async readPolicy(agent: AgentIdentity): Promise<CollectionPolicyBody> {
-    const { database, context } = this.runtime;
-    const policy = await readActivePolicy(database, context);
+    const { database } = this.runtime;
+    const policy = await readActivePolicy(database, agent.organizationId);
     await database.query(
       `INSERT INTO application_politique (org_id, installation_id, politique_id, decision)
        VALUES ($1, $2, $3, 'proposed') ON CONFLICT DO NOTHING`,
@@ -71,12 +71,14 @@ export class AgentService {
     result: { revision: number; status: 'applied' | 'rejected'; code?: string },
     traceId: string,
   ): Promise<{ id: string; revision: number; recordedAt: string }> {
-    const { database, context, clock } = this.runtime;
+    const { database, clock } = this.runtime;
     const now = clock.now();
     const policy = (
       await database.query<{ id: string }>(
-        'SELECT id FROM politique WHERE org_id = $1 AND perimetre_id = $2 AND version = $3',
-        [context.organizationId, context.perimeterId, result.revision],
+        `SELECT p.id FROM politique p
+           JOIN perimetre pe ON pe.org_id = p.org_id AND pe.id = p.perimetre_id
+          WHERE p.org_id = $1 AND pe.nature = 'organisation' AND pe.cible_ref = $1 AND p.version = $2`,
+        [agent.organizationId, result.revision],
       )
     ).rows[0];
     if (policy === undefined) {

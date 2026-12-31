@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { TLSSocket } from 'node:tls';
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Problems } from '../common/problem';
+import { type RefusalReason, recordRefusal } from '../parc/refusals';
 import { EDGE_RUNTIME, type EdgeRequest, type EdgeRuntime } from '../runtime';
 
 /** Indique si la requête est arrivée sur le point d'accès HTTPS des agents. */
@@ -51,41 +52,60 @@ export class AgentIdentityGuard implements CanActivate {
     const socket = request.socket as TLSSocket;
     const peer = socket.getPeerX509Certificate();
     if (peer === undefined) {
+      // Aucun certificat présenté (ou certificat d'une autre autorité, que le client n'envoie pas) : agent inconnu.
+      await this.refuse(request, 'unknownAuthority');
       throw Problems.identityRequired();
     }
     if (!socket.authorized) {
+      const expired = String(socket.authorizationError ?? '') === 'CERT_HAS_EXPIRED';
+      await this.refuse(request, expired ? 'certificateExpired' : 'unknownAuthority');
       throw Problems.identityInvalid();
     }
     const fingerprint = createHash('sha256').update(peer.raw).digest();
+    // L'organisation de l'agent est celle de son installation (ADR 0016, O1) : aucune organisation présupposée.
     const result = await this.runtime.database.query<{
+      org_id: string;
       id: string;
       installation_id: string;
       revoque_le: Date | null;
       statut: string;
       bien_id: string;
+      cycle: string;
     }>(
-      `SELECT c.id, c.installation_id, c.revoque_le, i.statut, i.bien_id
+      `SELECT c.org_id, c.id, c.installation_id, c.revoque_le, i.statut, i.bien_id, b.cycle
          FROM certificat c
          JOIN installation i ON i.org_id = c.org_id AND i.id = c.installation_id
-        WHERE c.org_id = $1 AND c.empreinte = $2`,
-      [this.runtime.context.organizationId, fingerprint],
+         JOIN bien b ON b.org_id = i.org_id AND b.id = i.bien_id
+        WHERE c.empreinte = $1`,
+      [fingerprint],
     );
     const row = result.rows[0];
     if (row === undefined) {
+      await this.refuse(request, 'unknownAuthority');
       throw Problems.identityInvalid();
     }
     if (row.revoque_le !== null || row.statut !== 'active') {
+      await this.refuse(request, row.cycle === 'retired' ? 'assetRetired' : 'certificateRevoked');
       throw Problems.agentRevoked();
     }
     const spki = peer.publicKey.export({ type: 'spki', format: 'der' });
     request.agent = {
-      organizationId: this.runtime.context.organizationId,
+      organizationId: row.org_id,
       installationId: row.installation_id,
       assetId: row.bien_id,
       certificateId: row.id,
       keyDigest: createHash('sha256').update(spki).digest(),
     };
     return true;
+  }
+
+  /** Inscrit la connexion refusée au journal des agents inconnus ; un échec d'écriture ne masque pas le refus. */
+  private async refuse(request: EdgeRequest, reason: RefusalReason): Promise<void> {
+    await recordRefusal(this.runtime, {
+      kind: 'connection',
+      reason,
+      address: request.socket.remoteAddress ?? '',
+    }).catch(() => undefined);
   }
 }
 

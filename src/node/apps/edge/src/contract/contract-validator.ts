@@ -29,6 +29,26 @@ export type ContractSchemaName =
   | 'IncidentPage'
   | 'IncidentDetail'
   | 'Transition'
+  | 'OrganizationInput'
+  | 'SiteInput'
+  | 'GroupInput'
+  | 'AssetInput'
+  | 'AssetUpdate'
+  | 'LifecycleChange'
+  | 'AssignmentInput'
+  | 'QrLookup'
+  | 'Organization'
+  | 'OrganizationPage'
+  | 'Location'
+  | 'LocationPage'
+  | 'Asset'
+  | 'AssetPage'
+  | 'AssignmentPage'
+  | 'AssetEventPage'
+  | 'QrReference'
+  | 'LabelResolution'
+  | 'TagList'
+  | 'RefusalPage'
   | 'Problem';
 
 const SCHEMA_NAMES: readonly ContractSchemaName[] = [
@@ -54,6 +74,26 @@ const SCHEMA_NAMES: readonly ContractSchemaName[] = [
   'IncidentPage',
   'IncidentDetail',
   'Transition',
+  'OrganizationInput',
+  'SiteInput',
+  'GroupInput',
+  'AssetInput',
+  'AssetUpdate',
+  'LifecycleChange',
+  'AssignmentInput',
+  'QrLookup',
+  'Organization',
+  'OrganizationPage',
+  'Location',
+  'LocationPage',
+  'Asset',
+  'AssetPage',
+  'AssignmentPage',
+  'AssetEventPage',
+  'QrReference',
+  'LabelResolution',
+  'TagList',
+  'RefusalPage',
   'Problem',
 ];
 

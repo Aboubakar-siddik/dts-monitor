@@ -1,4 +1,5 @@
 import { readActivePolicy } from '../agent/policy';
+import { activeOrganizationIds } from '../bootstrap/organization-setup';
 import type { EdgeRuntime } from '../runtime';
 import { utcDay } from './partitions';
 
@@ -21,16 +22,35 @@ export interface AggregationReport {
  * jamais comme un zéro. Le repère n'avance qu'après un calcul réussi, dans la même transaction.
  */
 export async function runAggregation(runtime: EdgeRuntime): Promise<AggregationReport> {
-  const { database, context, clock, config } = runtime;
+  let hours = 0;
+  let days = 0;
+  for (const organizationId of await activeOrganizationIds(runtime.database)) {
+    const report = await aggregateOrganization(runtime, organizationId);
+    hours += report.hours;
+    days += report.days;
+  }
+  return { hours, days };
+}
+
+/**
+ * Agrégats d'une organisation (ADR 0016, O1). Les jours suivent le fuseau du plus ancien site actif de
+ * l'organisation : des sites d'une même organisation dans des fuseaux différents partagent ce découpage.
+ */
+async function aggregateOrganization(
+  runtime: EdgeRuntime,
+  organizationId: string,
+): Promise<AggregationReport> {
+  const { database, clock, config } = runtime;
   const now = clock.now();
   const bound = new Date(now.getTime() - COMMIT_MARGIN_MS);
   const retentionStart = new Date(utcDay(now).getTime() - config.history.retentionDays * DAY_MS);
-  const policy = await readActivePolicy(database, context);
+  const policy = await readActivePolicy(database, organizationId);
   const zone =
     (
       await database.query<{ fuseau: string }>(
-        'SELECT fuseau FROM site WHERE org_id = $1 AND id = $2',
-        [context.organizationId, context.siteId],
+        `SELECT fuseau FROM site WHERE org_id = $1
+          ORDER BY archive_le IS NOT NULL, prefixe LIMIT 1`,
+        [organizationId],
       )
     ).rows[0]?.fuseau ?? 'UTC';
 
@@ -38,7 +58,7 @@ export async function runAggregation(runtime: EdgeRuntime): Promise<AggregationR
     const state = (
       await client.query<{ valeur: Date }>(
         "SELECT valeur FROM etat_traitement WHERE org_id = $1 AND cle = 'agregation' FOR UPDATE",
-        [context.organizationId],
+        [organizationId],
       )
     ).rows[0];
     const since = state?.valeur ?? new Date(0);
@@ -67,7 +87,7 @@ export async function runAggregation(runtime: EdgeRuntime): Promise<AggregationR
               valides = EXCLUDED.valides, attendus = EXCLUDED.attendus, revision = agregat.revision + 1
        RETURNING serie_id, debut`,
       [
-        context.organizationId,
+        organizationId,
         since,
         bound,
         retentionStart,
@@ -99,7 +119,7 @@ export async function runAggregation(runtime: EdgeRuntime): Promise<AggregationR
             SET minimum = EXCLUDED.minimum, maximum = EXCLUDED.maximum, somme = EXCLUDED.somme,
                 valides = EXCLUDED.valides, attendus = EXCLUDED.attendus, revision = agregat.revision + 1`,
         [
-          context.organizationId,
+          organizationId,
           hours.rows.map((row) => row.serie_id),
           hours.rows.map((row) => row.debut),
           zone,
@@ -114,7 +134,7 @@ export async function runAggregation(runtime: EdgeRuntime): Promise<AggregationR
     await client.query(
       `INSERT INTO etat_traitement (org_id, cle, valeur, mis_a_jour_le) VALUES ($1, 'agregation', $2, $3)
        ON CONFLICT (org_id, cle) DO UPDATE SET valeur = EXCLUDED.valeur, mis_a_jour_le = EXCLUDED.mis_a_jour_le`,
-      [context.organizationId, bound, now],
+      [organizationId, bound, now],
     );
     return { hours: hours.rows.length, days };
   });

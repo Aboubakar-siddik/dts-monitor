@@ -95,10 +95,10 @@ export class SeriesService {
     return { assetId, metric: metric as SeriesQuery['metric'], start, end, cursor, limit };
   }
 
-  async read(query: SeriesQuery): Promise<SeriesPointPage> {
-    const { database, context } = this.runtime;
+  async read(organizationId: string, query: SeriesQuery): Promise<SeriesPointPage> {
+    const { database } = this.runtime;
     const asset = await database.query('SELECT 1 FROM bien WHERE org_id = $1 AND id = $2', [
-      context.organizationId,
+      organizationId,
       query.assetId,
     ]);
     if ((asset.rowCount ?? 0) === 0) {
@@ -106,11 +106,11 @@ export class SeriesService {
     }
     const after = decodeCursor(query.cursor);
     const span = query.end.getTime() - query.start.getTime();
-    const policy = await readActivePolicy(database, context);
+    const policy = await readActivePolicy(database, organizationId);
     const cadence =
       query.metric === 'volume.free' ? VOLUME_CADENCE_SECONDS : policy.parameters.sampleSeconds;
     const values: unknown[] = [
-      context.organizationId,
+      organizationId,
       query.assetId,
       query.metric,
       query.start,

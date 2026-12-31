@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { TLSSocket } from 'node:tls';
 import express, { type Express, type NextFunction, type Response } from 'express';
 import type { EdgeRequest, EdgeRuntime } from '../runtime';
+import { recordRefusal } from '../parc/refusals';
 import { onAgentEndpoint } from './guards';
 import { sendProblem } from './problem.filter';
 
@@ -33,11 +34,25 @@ export function configureExpress(app: Express, runtime: EdgeRuntime): void {
     }
     const socket = request.socket as TLSSocket;
     const traceId = request.traceId ?? randomUUID();
+    const refuse = (reason: 'unknownAuthority' | 'certificateExpired') => {
+      // Journal des agents inconnus (ADR 0016, O10) ; un échec d'écriture ne retarde ni ne masque le refus.
+      void recordRefusal(runtime, {
+        kind: 'connection',
+        reason,
+        address: request.socket.remoteAddress ?? '',
+      }).catch(() => undefined);
+    };
     if (socket.getPeerX509Certificate() === undefined) {
+      refuse('unknownAuthority');
       sendProblem(response, 401, 'IDENTITY_REQUIRED', 'Certificat client requis', traceId);
       return;
     }
     if (!socket.authorized) {
+      refuse(
+        String(socket.authorizationError ?? '') === 'CERT_HAS_EXPIRED'
+          ? 'certificateExpired'
+          : 'unknownAuthority',
+      );
       sendProblem(response, 401, 'IDENTITY_INVALID', 'Certificat client non reconnu', traceId);
       return;
     }

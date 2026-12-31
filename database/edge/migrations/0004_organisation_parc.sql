@@ -6,10 +6,12 @@
 ALTER TABLE organisation
     ADD COLUMN revision bigint NOT NULL DEFAULT 1 CHECK (revision >= 1);
 
--- 2. Cycle de vie du poste (O6). « retired » correspond au statut historique « retired ».
+-- 2. Cycle de vie du poste (O6) et nom personnalisé (O2). « retired » correspond au statut historique « retired ».
 ALTER TABLE bien
     ADD COLUMN cycle text NOT NULL DEFAULT 'inService' CHECK (cycle IN ('inService', 'inStock', 'maintenance', 'retired')),
-    ADD COLUMN maintenance_fin timestamptz;
+    ADD COLUMN maintenance_fin timestamptz,
+    -- Nom d'usage choisi par l'administrateur (O2) : l'inventaire ne remplace plus le nom par le nom Windows.
+    ADD COLUMN nom_personnalise boolean NOT NULL DEFAULT false;
 UPDATE bien SET cycle = 'retired' WHERE statut = 'retired';
 ALTER TABLE bien
     ADD CONSTRAINT ck_bien_cycle_statut CHECK ((cycle = 'retired') = (statut = 'retired')),
@@ -113,3 +115,9 @@ CREATE TABLE refus (
 );
 CREATE UNIQUE INDEX ux_refus_cle ON refus (nature, motif, adresse, coalesce(machine, ''));
 CREATE INDEX ix_refus_dernier ON refus (dernier_le);
+
+-- 9. Recherches sans organisation présupposée (O1) : l'agent est identifié par son certificat, un code d'enrôlement
+--    et une demande de reprise par leur empreinte ou leur identifiant, avant que l'organisation ne soit connue.
+CREATE INDEX ix_certificat_empreinte ON certificat (empreinte);
+CREATE INDEX ix_invitation_empreinte ON invitation (empreinte);
+CREATE INDEX ix_demande_id ON demande (id);

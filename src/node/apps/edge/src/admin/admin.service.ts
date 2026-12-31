@@ -4,6 +4,7 @@ import { type AgentPresence, presenceOf } from '../alerts/presence';
 import { audit } from '../audit/audit';
 import { toContractDate } from '../common/clock';
 import { ProblemException, Problems } from '../common/problem';
+import type { Queryable } from '../database/database';
 import { readSchemaVersion } from '../database/migrator';
 import {
   INVITATION_LIFETIME_MS,
@@ -25,6 +26,7 @@ export interface InstallationSummary {
   assetNumber: string;
   assetName: string;
   serialNumber: string | null;
+  /** Groupe de l'affectation en cours (vide pour un poste réformé). */
   groupName: string;
   status: string;
   state: InstallationState;
@@ -50,7 +52,7 @@ interface InstallationRow {
   numero: string;
   nom: string;
   serie: string | null;
-  groupe: string;
+  groupe: string | null;
   derniere_vie: Date | null;
   seuil_secondes: string | null;
   annonce: string | null;
@@ -80,9 +82,8 @@ const INSTALLATIONS_QUERY = `
            WHERE r.org_id = i.org_id AND r.installation_id = i.id) AS last_batch
     FROM installation i
     JOIN bien b ON b.org_id = i.org_id AND b.id = i.bien_id
-    JOIN demande d ON d.org_id = i.org_id AND d.id = i.demande_id
-    JOIN invitation inv ON inv.org_id = d.org_id AND inv.id = d.invitation_id
-    JOIN groupe g ON g.org_id = inv.org_id AND g.id = inv.groupe_id
+    LEFT JOIN affectation a ON a.org_id = b.org_id AND a.bien_id = b.id AND a.fin IS NULL
+    LEFT JOIN groupe g ON g.org_id = a.org_id AND g.id = a.groupe_id
     LEFT JOIN presence p ON p.org_id = i.org_id AND p.installation_id = i.id
    WHERE i.org_id = $1`;
 
@@ -100,7 +101,7 @@ export class AdminService {
     const schemaVersion = reachable
       ? await readSchemaVersion((text) => database.query(text))
       : null;
-    const installations = reachable ? await this.listInstallations() : [];
+    const installations = reachable ? await this.listInstallations(context.organizationId) : [];
     const addresses = lanAddresses(pki.coveredNames);
     const groups = reachable
       ? (
@@ -150,18 +151,62 @@ export class AdminService {
     };
   }
 
-  /** Crée un code d'enrôlement (15 min, usage unique). Le code n'est renvoyé qu'ici et jamais conservé. */
-  async createInvitation(groupId: string | undefined, traceId: string) {
+  /**
+   * Crée un code d'enrôlement (15 min, usage unique) pour un groupe actif de l'organisation, éventuellement réservé à
+   * un poste existant sans agent actif (réenrôlement, ADR 0016 O9). Le code n'est renvoyé qu'ici et jamais conservé.
+   */
+  async createInvitation(
+    organizationId: string,
+    groupId: string | undefined,
+    assetId: string | undefined,
+    traceId: string,
+  ) {
     const { database, context, clock, pki, ports } = this.runtime;
-    const targetGroup = groupId ?? context.defaultGroupId;
+    const targetGroup =
+      groupId ??
+      (assetId !== undefined
+        ? await this.currentGroup(organizationId, assetId)
+        : organizationId === context.organizationId
+          ? context.defaultGroupId
+          : undefined);
+    if (targetGroup === undefined) {
+      throw Problems.invalidRequest('/groupId est obligatoire pour cette organisation.');
+    }
     const group = (
       await database.query<{ nom: string }>(
-        'SELECT nom FROM groupe WHERE org_id = $1 AND id = $2 AND archive_le IS NULL',
-        [context.organizationId, targetGroup],
+        `SELECT g.nom FROM groupe g
+           JOIN site s ON s.org_id = g.org_id AND s.id = g.site_id
+           JOIN organisation o ON o.id = g.org_id
+          WHERE g.org_id = $1 AND g.id = $2 AND g.archive_le IS NULL AND s.archive_le IS NULL
+            AND o.statut = 'active'`,
+        [organizationId, targetGroup],
       )
     ).rows[0];
     if (group === undefined) {
-      throw new ProblemException(404, 'GROUP_UNKNOWN', 'Groupe inconnu');
+      throw new ProblemException(404, 'GROUP_UNKNOWN', 'Groupe inconnu ou archivé');
+    }
+    if (assetId !== undefined) {
+      const asset = (
+        await database.query<{ cycle: string; actives: string }>(
+          `SELECT b.cycle,
+                  (SELECT count(*) FROM installation i
+                    WHERE i.org_id = b.org_id AND i.bien_id = b.id AND i.statut = 'active') AS actives
+             FROM bien b WHERE b.org_id = $1 AND b.id = $2`,
+          [organizationId, assetId],
+        )
+      ).rows[0];
+      if (asset === undefined) {
+        throw new ProblemException(404, 'ASSET_UNKNOWN', 'Poste inconnu');
+      }
+      if (asset.cycle === 'retired') {
+        throw Problems.conflict('ASSET_RETIRED', 'Un poste réformé ne peut pas être réenrôlé.');
+      }
+      if (Number(asset.actives) > 0) {
+        throw Problems.conflict(
+          'ASSET_ALREADY_ENROLLED',
+          'Ce poste a déjà un agent actif : révoquez-le avant de créer un code de réenrôlement.',
+        );
+      }
     }
     const now = clock.now();
     const code = generateInvitationCode();
@@ -173,20 +218,21 @@ export class AdminService {
     const expiresAt = new Date(now.getTime() + INVITATION_LIFETIME_MS);
     await database.transaction(async (client) => {
       await client.query(
-        'INSERT INTO invitation (org_id, id, groupe_id, empreinte, expire_le) VALUES ($1, $2, $3, $4, $5)',
+        'INSERT INTO invitation (org_id, id, groupe_id, empreinte, expire_le, bien_cible) VALUES ($1, $2, $3, $4, $5, $6)',
         [
-          context.organizationId,
+          organizationId,
           invitationId,
           targetGroup,
           invitationDigest(normalized),
           expiresAt,
+          assetId ?? null,
         ],
       );
       await audit(client, {
         at: now,
         category: 'administration',
         action: 'code d enrolement cree',
-        result: `invitation ${invitationId}, groupe ${group.nom}, expire ${toContractDate(expiresAt)}`,
+        result: `invitation ${invitationId}, groupe ${group.nom}${assetId === undefined ? '' : `, poste ${assetId}`}, expire ${toContractDate(expiresAt)}`,
         correlation: traceId,
       });
     });
@@ -195,27 +241,29 @@ export class AdminService {
       invitationId,
       oneTimeCode: code,
       expiresAt: toContractDate(expiresAt),
+      organizationId,
       groupId: targetGroup,
       groupName: group.nom,
+      ...(assetId === undefined ? {} : { assetId }),
       serverUrls: addresses.map((address) => `https://${address}:${ports.agent}/`),
       authorityFingerprint: pki.authorityFingerprint,
     };
   }
 
-  async listInstallations(): Promise<InstallationSummary[]> {
-    const { database, context } = this.runtime;
+  async listInstallations(organizationId: string): Promise<InstallationSummary[]> {
+    const { database } = this.runtime;
     const rows = await database.query<InstallationRow>(`${INSTALLATIONS_QUERY} ORDER BY b.numero`, [
-      context.organizationId,
+      organizationId,
     ]);
     return rows.rows.map((row) => this.summarize(row));
   }
 
   /** Fiche d'un poste : synthèse, dernier inventaire, dernière valeur de chaque mesure. */
-  async installationDetail(installationId: string) {
-    const { database, context } = this.runtime;
+  async installationDetail(organizationId: string, installationId: string) {
+    const { database } = this.runtime;
     const row = (
       await database.query<InstallationRow>(`${INSTALLATIONS_QUERY} AND i.id = $2`, [
-        context.organizationId,
+        organizationId,
         installationId,
       ])
     ).rows[0];
@@ -231,7 +279,7 @@ export class AdminService {
       }>(
         `SELECT id, releve_le, couverture, nom_hote FROM inventaire
           WHERE org_id = $1 AND installation_id = $2 ORDER BY releve_le DESC, id LIMIT 1`,
-        [context.organizationId, installationId],
+        [organizationId, installationId],
       )
     ).rows[0];
 
@@ -246,15 +294,15 @@ export class AdminService {
           attributs: Record<string, string>;
         }>(
           'SELECT type, modele, serie, qualite, attributs FROM composant WHERE org_id = $1 AND inventaire_id = $2 ORDER BY type, repere',
-          [context.organizationId, inventory.id],
+          [organizationId, inventory.id],
         ),
         database.query<{ repere: string; mac: string | null; adresses: string[]; etat: string }>(
           'SELECT repere, mac, adresses, etat FROM interface_reseau WHERE org_id = $1 AND inventaire_id = $2 ORDER BY repere',
-          [context.organizationId, inventory.id],
+          [organizationId, inventory.id],
         ),
         database.query<{ nom: string; version: string | null; categorie: string }>(
           'SELECT nom, version, categorie FROM logiciel WHERE org_id = $1 AND inventaire_id = $2 ORDER BY categorie, nom',
-          [context.organizationId, inventory.id],
+          [organizationId, inventory.id],
         ),
       ]);
       inventoryBody = {
@@ -295,7 +343,7 @@ export class AdminService {
          JOIN observation o ON o.org_id = s.org_id AND o.serie_id = s.id
         WHERE s.org_id = $1 AND s.installation_id = $2
         ORDER BY s.id, o.mesure_le DESC, o.rang DESC`,
-      [context.organizationId, installationId],
+      [organizationId, installationId],
     );
 
     return {
@@ -318,51 +366,24 @@ export class AdminService {
     };
   }
 
-  /**
-   * Révocation : installation révoquée, certificats marqués révoqués, demande close. Refus immédiat des opérations
-   * suivantes de l'agent (401 AGENT_REVOKED). Idempotente.
-   */
-  async revoke(installationId: string, reason: string, traceId: string) {
-    const { database, context, clock } = this.runtime;
+  /** Révocation d'une installation (voir revokeInstallation). */
+  async revoke(organizationId: string, installationId: string, reason: string, traceId: string) {
+    const { database, clock } = this.runtime;
     const now = clock.now();
     return database.transaction(async (client) => {
-      const current = (
-        await client.query<{ statut: string; demande_id: string }>(
-          'SELECT statut, demande_id FROM installation WHERE org_id = $1 AND id = $2 FOR UPDATE',
-          [context.organizationId, installationId],
-        )
-      ).rows[0];
-      if (current === undefined) {
-        throw new ProblemException(404, 'INSTALLATION_UNKNOWN', 'Installation inconnue');
-      }
-      if (current.statut === 'active') {
-        await client.query(
-          "UPDATE installation SET statut = 'revoked' WHERE org_id = $1 AND id = $2",
-          [context.organizationId, installationId],
-        );
-        await client.query(
-          'UPDATE certificat SET revoque_le = $3 WHERE org_id = $1 AND installation_id = $2 AND revoque_le IS NULL',
-          [context.organizationId, installationId, now],
-        );
-        await client.query("UPDATE demande SET statut = 'revoked' WHERE org_id = $1 AND id = $2", [
-          context.organizationId,
-          current.demande_id,
-        ]);
-        await client.query(
-          "UPDATE presence SET etat = 'offline' WHERE org_id = $1 AND installation_id = $2",
-          [context.organizationId, installationId],
-        );
-        await audit(client, {
-          at: now,
-          category: 'administration',
-          action: 'installation revoquee',
-          result: `installation ${installationId} : ${reason}`,
-          author: installationId,
-          correlation: traceId,
-        });
-      }
+      await revokeInstallation(client, organizationId, installationId, now, reason, traceId);
       return { id: installationId, status: 'revoked', recordedAt: toContractDate(now) };
     });
+  }
+
+  private async currentGroup(organizationId: string, assetId: string): Promise<string | undefined> {
+    const row = (
+      await this.runtime.database.query<{ groupe_id: string }>(
+        'SELECT groupe_id FROM affectation WHERE org_id = $1 AND bien_id = $2 AND fin IS NULL',
+        [organizationId, assetId],
+      )
+    ).rows[0];
+    return row?.groupe_id;
   }
 
   private summarize(row: InstallationRow): InstallationSummary {
@@ -381,7 +402,7 @@ export class AdminService {
       assetNumber: row.numero,
       assetName: row.nom,
       serialNumber: row.serie,
-      groupName: row.groupe,
+      groupName: row.groupe ?? '',
       status: row.statut,
       state,
       agentVersion: row.version,
@@ -403,6 +424,57 @@ export class AdminService {
       activeIncidents: Number(row.incidents_actifs),
     };
   }
+}
+
+/**
+ * Révocation d'une installation : installation révoquée, certificats marqués révoqués, demande close, présence hors
+ * ligne. Refus immédiat des opérations suivantes de l'agent (401 AGENT_REVOKED). Idempotente. Utilisée par la
+ * révocation explicite et par la réforme d'un poste (ADR 0016, O6).
+ */
+export async function revokeInstallation(
+  client: Queryable,
+  organizationId: string,
+  installationId: string,
+  now: Date,
+  reason: string,
+  traceId: string,
+): Promise<void> {
+  const current = (
+    await client.query<{ statut: string; demande_id: string }>(
+      'SELECT statut, demande_id FROM installation WHERE org_id = $1 AND id = $2 FOR UPDATE',
+      [organizationId, installationId],
+    )
+  ).rows[0];
+  if (current === undefined) {
+    throw new ProblemException(404, 'INSTALLATION_UNKNOWN', 'Installation inconnue');
+  }
+  if (current.statut !== 'active') {
+    return;
+  }
+  await client.query("UPDATE installation SET statut = 'revoked' WHERE org_id = $1 AND id = $2", [
+    organizationId,
+    installationId,
+  ]);
+  await client.query(
+    'UPDATE certificat SET revoque_le = $3 WHERE org_id = $1 AND installation_id = $2 AND revoque_le IS NULL',
+    [organizationId, installationId, now],
+  );
+  await client.query("UPDATE demande SET statut = 'revoked' WHERE org_id = $1 AND id = $2", [
+    organizationId,
+    current.demande_id,
+  ]);
+  await client.query(
+    "UPDATE presence SET etat = 'offline' WHERE org_id = $1 AND installation_id = $2",
+    [organizationId, installationId],
+  );
+  await audit(client, {
+    at: now,
+    category: 'administration',
+    action: 'installation revoquee',
+    result: `installation ${installationId} : ${reason}`,
+    author: installationId,
+    correlation: traceId,
+  });
 }
 
 /** Vérifie un identifiant UUID reçu dans un chemin. */
