@@ -36,6 +36,8 @@
         <DockPanel Grid.ColumnSpan="2">
             <Button DockPanel.Dock="Right" Content="Enregistrer un poste sans agent" Style="{StaticResource SecondaryButton}"
                     Command="{Binding BeginCreateCommand}" VerticalAlignment="Center" />
+            <Button DockPanel.Dock="Right" Content="Imprimer des étiquettes QR…" Style="{StaticResource SecondaryButton}"
+                    Command="{Binding TogglePrintOptionsCommand}" VerticalAlignment="Center" Margin="0,0,8,0" />
             <TextBlock Text="Postes" Style="{StaticResource PageTitle}" />
         </DockPanel>
         <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,8">
@@ -59,6 +61,24 @@
             <TextBlock Text="{Binding Summary}" Style="{StaticResource Secondary}" />
             <TextBlock Text="{Binding Message}" Foreground="#9A6700" TextWrapping="Wrap" Visibility="{Binding Message, Converter={StaticResource EmptyToCollapsed}}" />
         </StackPanel>
+
+        <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Card}" Visibility="{Binding ShowPrintOptions, Converter={StaticResource EmptyToCollapsed}}">
+            <StackPanel>
+                <TextBlock Text="Impression des étiquettes QR" Style="{StaticResource SectionTitle}" />
+                <WrapPanel>
+                    <ComboBox ItemsSource="{Binding PrintLayouts}" SelectedValue="{Binding PrintLayout}" SelectedValuePath="Value"
+                              DisplayMemberPath="Label" Padding="8,5" Width="340" Margin="0,0,12,8" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,12,8" Visibility="{Binding IsSheetLayout, Converter={StaticResource EmptyToCollapsed}}">
+                        <TextBlock Text="Première case libre (1 à 21)" VerticalAlignment="Center" Foreground="{StaticResource TextPrimary}" Margin="0,0,8,0" />
+                        <TextBox Text="{Binding FirstSlot, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" Width="50" Margin="0" />
+                    </StackPanel>
+                    <Button Content="Poste sélectionné" Style="{StaticResource PrimaryButton}" Command="{Binding PrintSelectedCommand}" Margin="0,0,8,8" />
+                    <Button Content="Tous les postes de la liste" Style="{StaticResource SecondaryButton}" Command="{Binding PrintListCommand}" Margin="0,0,8,8" />
+                </WrapPanel>
+                <TextBlock Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap"
+                           Text="Un aperçu s'ouvre : imprimez sur votre imprimante ou choisissez « Microsoft Print to PDF » pour un PDF, à l'échelle 100 % (taille réelle). Les postes sans étiquette en reçoivent une ; les postes réformés sont ignorés." />
+            </StackPanel>
+        </Border>
 
         <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Card}" Visibility="{Binding IsCreatingAsset, Converter={StaticResource EmptyToCollapsed}}">
             <StackPanel>
@@ -321,9 +341,12 @@
                         <StackPanel>
                             <TextBlock Text="Étiquette QR" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="{Binding LabelText}" Style="{StaticResource Secondary}" Margin="0,0,0,8" />
-                            <Button Content="{Binding IssueLabelText}" Style="{StaticResource SecondaryButton}" Command="{Binding IssueLabelCommand}" HorizontalAlignment="Left" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Imprimer l'étiquette" Style="{StaticResource PrimaryButton}" Command="{Binding PrintCommand}" Margin="0,0,8,0" />
+                                <Button Content="{Binding IssueLabelText}" Style="{StaticResource SecondaryButton}" Command="{Binding IssueLabelCommand}" />
+                            </StackPanel>
                             <TextBlock Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                                       Text="Le QR ne contient qu'un code aléatoire, sans adresse ni donnée du poste. Remplacer une étiquette annule l'ancienne." />
+                                       Text="Le QR ne contient qu'un code aléatoire, sans adresse ni donnée du poste. Imprimer à nouveau garde le même code (après un renommage) ; remplacer une étiquette perdue annule l'ancienne." />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Card}">

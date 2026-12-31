@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DtsMonitor.Server.Common;
+using DtsMonitor.ServerManager.Desktop.Printing;
 using DtsMonitor.ServerManager.Desktop.Services;
 
 namespace DtsMonitor.ServerManager.Desktop.ViewModels;
@@ -11,7 +12,7 @@ internal sealed partial class MainViewModel : ObservableObject
     private readonly TimeProvider _time;
     private int _ticks;
 
-    public MainViewModel(IServiceControl service, IEdgeAdminClient admin, IProvisioner provisioner, ILogReader logs, IClipboard clipboard, EdgePaths paths, TimeProvider time)
+    public MainViewModel(IServiceControl service, IEdgeAdminClient admin, IProvisioner provisioner, ILogReader logs, IClipboard clipboard, EdgePaths paths, TimeProvider time, ILabelPrinter? printer = null)
     {
         _time = time;
         Organizations = new OrganizationContext(admin);
@@ -20,7 +21,7 @@ internal sealed partial class MainViewModel : ObservableObject
         Setup = new SetupViewModel(provisioner, service, admin, paths, time);
         Status = new StatusViewModel(service, admin, clipboard, () => Setup.IsConfigured);
         Enroll = new EnrollViewModel(admin, clipboard, time);
-        Devices = new DevicesViewModel(admin, time);
+        Devices = new DevicesViewModel(admin, time, printer);
         Alerts = new AlertsViewModel(admin, time);
         Rules = new RulesViewModel(admin);
         Log = new LogViewModel(logs);

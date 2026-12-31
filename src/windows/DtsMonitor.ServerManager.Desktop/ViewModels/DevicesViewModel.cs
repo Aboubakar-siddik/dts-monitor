@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DtsMonitor.ServerManager.Desktop.Printing;
 using DtsMonitor.ServerManager.Desktop.Services;
 
 namespace DtsMonitor.ServerManager.Desktop.ViewModels;
@@ -26,8 +27,9 @@ internal sealed record DeviceRow(
 /// Windows, série, adresse MAC, responsable, étiquette, référence QR) et filtres ; fiche du poste sélectionné (partie
 /// parc et, s'il a un agent, détail technique, historique et révocation) ; enregistrement d'un poste sans agent.
 /// </summary>
-internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvider time) : ObservableObject
+internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvider time, ILabelPrinter? printer = null) : ObservableObject
 {
+    private readonly ILabelPrinter _printer = printer ?? new WpfLabelPrinter();
     private static readonly Regex LabelPattern = new("^\\s*DTSM-?[0-9A-Za-z]{16}\\s*$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
     private bool _refreshing;
     private IReadOnlyList<LocationItem> _locations = [];
@@ -112,6 +114,92 @@ internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvi
     /// <summary>Groupes actifs proposés pour un nouveau poste (« Site › Groupe »).</summary>
     [ObservableProperty]
     public partial IReadOnlyList<Choice> ActiveGroups { get; private set; } = [];
+
+    // --- Impression des étiquettes QR (ADR 0016, O8) ---------------------------------------------------------------
+
+    [ObservableProperty]
+    public partial bool ShowPrintOptions { get; set; }
+
+    public IReadOnlyList<Choice> PrintLayouts { get; } =
+    [
+        new("sheet", "Planche A4 de 21 étiquettes (63,5 × 38,1 mm)"),
+        new("single", "Une étiquette par page (imprimante d'étiquettes)"),
+    ];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSheetLayout))]
+    public partial string? PrintLayout { get; set; } = "sheet";
+
+    public bool IsSheetLayout => PrintLayout != "single";
+
+    /// <summary>Première case libre de la planche (1 à 21), pour réutiliser une planche entamée.</summary>
+    [ObservableProperty]
+    public partial string FirstSlot { get; set; } = "1";
+
+    [RelayCommand]
+    private void TogglePrintOptions() => ShowPrintOptions = !ShowPrintOptions;
+
+    [RelayCommand]
+    private Task PrintSelectedAsync() =>
+        Selected is null ? Task.CompletedTask : PrintAsync([Selected.AssetId]);
+
+    [RelayCommand]
+    private Task PrintListAsync() => PrintAsync([.. Items.Select(row => row.AssetId)]);
+
+    /// <summary>
+    /// Prépare les étiquettes (l'étiquette en cours de chaque poste, émise si elle manque ; postes réformés exclus) et
+    /// ouvre l'aperçu avant impression.
+    /// </summary>
+    private async Task PrintAsync(IReadOnlyList<string> assetIds)
+    {
+        if (!int.TryParse(FirstSlot.Trim(), out var slot) || slot is < 1 or > LabelDocument.SlotsPerSheet)
+        {
+            Message = "Case de départ : un nombre de 1 à 21 (cases numérotées de gauche à droite, puis de haut en bas).";
+            return;
+        }
+
+        var labels = new List<LabelItem>();
+        var issued = 0;
+        try
+        {
+            foreach (var id in assetIds)
+            {
+                var asset = await admin.GetAssetAsync(id, CancellationToken.None);
+                if (asset.Lifecycle == "retired")
+                {
+                    continue;
+                }
+
+                var label = await admin.GetLabelAsync(id, CancellationToken.None);
+                if (label is null)
+                {
+                    label = await admin.IssueLabelAsync(id, CancellationToken.None);
+                    issued++;
+                }
+
+                labels.Add(label);
+            }
+        }
+        catch (EdgeAdminException failure)
+        {
+            Message = failure.Message;
+            return;
+        }
+
+        if (labels.Count == 0)
+        {
+            Message = "Aucune étiquette à imprimer (les postes réformés n'en reçoivent pas).";
+            return;
+        }
+
+        _printer.Preview(labels, PrintLayout == "single" ? LabelLayout.SinglePerPage : LabelLayout.SheetA4x21, PrintLayout == "single" ? 1 : slot);
+        if (issued > 0)
+        {
+            await RefreshAsync();
+        }
+
+        Message = $"{labels.Count} étiquette(s) prête(s) à imprimer" + (issued > 0 ? $", dont {issued} émise(s) à l'instant." : ".");
+    }
 
     partial void OnSearchChanged(string value) => _ = RefreshAsync();
 
@@ -308,6 +396,7 @@ internal sealed partial class DevicesViewModel(IEdgeAdminClient admin, TimeProvi
         {
             var parc = new AssetParcViewModel(asset, _locations, admin, time);
             parc.Changed += async (_, _) => await RefreshAsync();
+            parc.PrintRequested += async (_, _) => await PrintAsync([parc.AssetId]);
             Parc = parc;
             if (asset.InstallationId is { } installationId)
             {

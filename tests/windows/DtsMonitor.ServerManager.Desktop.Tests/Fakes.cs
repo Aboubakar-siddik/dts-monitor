@@ -1,3 +1,4 @@
+using DtsMonitor.ServerManager.Desktop.Printing;
 using DtsMonitor.ServerManager.Desktop.Services;
 
 namespace DtsMonitor.ServerManager.Desktop.Tests;
@@ -465,4 +466,11 @@ internal sealed class FakeLogReader : ILogReader
         "2026-12-22 10:00:00.000 [hôte] Service DtsMonitorEdge démarré.",
         "2026-12-22 10:00:01.250 [serveur] [Nest] LOG [Edge] DTS Monitor Edge 0.5.0 démarré (schéma 1).",
     ];
+}
+
+internal sealed class FakeLabelPrinter : ILabelPrinter
+{
+    public List<(IReadOnlyList<LabelItem> Labels, LabelLayout Layout, int FirstSlot)> Previews { get; } = [];
+
+    public void Preview(IReadOnlyList<LabelItem> labels, LabelLayout layout, int firstSlot) => Previews.Add((labels, layout, firstSlot));
 }

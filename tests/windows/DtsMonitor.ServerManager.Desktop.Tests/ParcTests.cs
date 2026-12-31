@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using DtsMonitor.ServerManager.Desktop.Printing;
 using DtsMonitor.ServerManager.Desktop.Services;
 using DtsMonitor.ServerManager.Desktop.ViewModels;
 
@@ -308,6 +309,59 @@ public sealed class ParcTests
         Assert.Contains("n'admet jamais", refusals.Summary, StringComparison.Ordinal);
         refusals.EnrollCommand.Execute(null);
         Assert.True(requested);
+    }
+
+    [Fact]
+    public async Task L_impression_emet_les_etiquettes_manquantes_ignore_les_postes_reformes_et_ouvre_l_apercu()
+    {
+        var printer = new FakeLabelPrinter();
+        _admin.ManualAssets.Add(new AssetItem("m-1", "GAR-PC-0009", "Ancien PC", 1, "notEnrolled", "normal", false, "retired", [], null));
+        var devices = new DevicesViewModel(_admin, _time, printer);
+        devices.LifecycleFilter = "retired";
+        devices.LifecycleFilter = null;
+        await devices.RefreshAsync();
+        await devices.Parc!.IssueLabelCommand.ExecuteAsync(null);
+        var existing = devices.Parc.Label!.Reference;
+
+        devices.FirstSlot = "20";
+        await devices.PrintListCommand.ExecuteAsync(null);
+
+        var (labels, layout, slot) = Assert.Single(printer.Previews);
+        Assert.Equal((LabelLayout.SheetA4x21, 20), (layout, slot));
+        Assert.Equal(["DTS-PC-0001", "DTS-PC-0002"], labels.Select(label => label.AssetNumber));
+        Assert.Equal(existing, labels[0].Reference);
+        Assert.Equal("2 étiquette(s) prête(s) à imprimer, dont 1 émise(s) à l'instant.", devices.Message);
+
+        devices.PrintLayout = "single";
+        devices.Parc!.PrintCommand.Execute(null);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        Assert.Equal((LabelLayout.SinglePerPage, 1, 1), (printer.Previews[^1].Layout, printer.Previews[^1].FirstSlot, printer.Previews[^1].Labels.Count));
+
+        devices.PrintLayout = "sheet";
+        devices.FirstSlot = "22";
+        await devices.PrintSelectedCommand.ExecuteAsync(null);
+        Assert.StartsWith("Case de départ", devices.Message, StringComparison.Ordinal);
+        Assert.Equal(2, printer.Previews.Count);
+    }
+
+    [Fact]
+    public void Le_QR_d_une_reference_a_sa_zone_de_silence_et_ses_reperes_de_position()
+    {
+        var matrix = QrMatrix.Encode("DTSM-7K3QX9W2P14M0ABC");
+        var size = matrix.GetLength(0);
+        Assert.True(size >= 29 && size % 2 == 1, $"taille {size}");
+        for (var index = 0; index < size; index++)
+        {
+            Assert.False(matrix[0, index]);
+            Assert.False(matrix[index, 0]);
+        }
+
+        for (var index = 4; index < 11; index++)
+        {
+            Assert.True(matrix[4, index]);
+            Assert.True(matrix[index, 4]);
+            Assert.True(matrix[4, size - 1 - index]);
+        }
     }
 
     [Fact]

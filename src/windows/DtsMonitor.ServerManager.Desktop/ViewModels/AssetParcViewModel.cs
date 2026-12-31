@@ -31,6 +31,12 @@ internal sealed partial class AssetParcViewModel : ObservableObject
     /// <summary>Le poste a été modifié (la liste doit être relue).</summary>
     public event EventHandler? Changed;
 
+    /// <summary>L'utilisateur veut imprimer l'étiquette de ce poste.</summary>
+    public event EventHandler? PrintRequested;
+
+    [RelayCommand]
+    private void Print() => PrintRequested?.Invoke(this, EventArgs.Empty);
+
     public string AssetId { get; }
 
     [ObservableProperty]
