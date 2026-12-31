@@ -12,6 +12,14 @@
                     <TextBlock Style="{StaticResource Line}" Text="1. Sur le poste à superviser, installez DTS Monitor Agent puis ouvrez « DTS Monitor — Agent », écran Enrôlement." />
                     <TextBlock Style="{StaticResource Line}" Text="2. Saisissez l'adresse et l'empreinte ci-dessous, puis « Vérifier le serveur »." />
                     <TextBlock Style="{StaticResource Line}" Text="3. Saisissez le code à usage unique : le poste apparaît dans l'écran « Postes »." />
+                    <TextBlock Text="Groupe d'arrivée du poste" Style="{StaticResource Label}" Margin="0,10,0,0" />
+                    <ComboBox ItemsSource="{Binding Groups}" SelectedValue="{Binding SelectedGroupId}" SelectedValuePath="Value"
+                              DisplayMemberPath="Label" Padding="8,5" Margin="0,4,0,8" MaxWidth="420" HorizontalAlignment="Left" MinWidth="320" />
+                    <CheckBox Content="Pour un poste existant (réinstallation de Windows, poste enregistré à la main) : numéro et historique conservés"
+                              IsChecked="{Binding ForExistingAsset}" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,6" />
+                    <ComboBox ItemsSource="{Binding EligibleAssets}" SelectedValue="{Binding SelectedAssetId}" SelectedValuePath="Value"
+                              DisplayMemberPath="Label" Padding="8,5" Margin="24,0,0,8" MaxWidth="420" HorizontalAlignment="Left" MinWidth="296"
+                              Visibility="{Binding ForExistingAsset, Converter={StaticResource EmptyToCollapsed}}" />
                     <Button Content="Créer un code d'enrôlement" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
                             Command="{Binding CreateCodeCommand}" Margin="0,8,0,0" />
                 </StackPanel>

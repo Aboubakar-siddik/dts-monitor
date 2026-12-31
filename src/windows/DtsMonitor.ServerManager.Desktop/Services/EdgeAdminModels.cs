@@ -37,7 +37,8 @@ internal sealed record EnrollmentInvitation(
     string GroupId,
     string GroupName,
     IReadOnlyList<string> ServerUrls,
-    string AuthorityFingerprint);
+    string AuthorityFingerprint,
+    string? AssetId = null);
 
 /// <summary>Poste enrôlé.</summary>
 internal sealed record InstallationSummary(
@@ -145,6 +146,136 @@ internal sealed record RuleUpdateRequest(
     int? RecoverySeconds = null,
     double? MinimumCoverage = null);
 
+/// <summary>Organisation (Organization, contrat 0.6.0).</summary>
+internal sealed record OrganizationItem(string Id, string Name, string Status, int SiteCount, long Revision, DateTimeOffset? ArchivedAt = null)
+{
+    /// <summary>Nom affiché dans les listes (« (archivée) » pour une organisation archivée).</summary>
+    public string Label => Status == "archived" ? $"{Name} (archivée)" : Name;
+}
+
+/// <summary>Liste des organisations (OrganizationPage).</summary>
+internal sealed record OrganizationPage(IReadOnlyList<OrganizationItem> Items, string? NextCursor);
+
+/// <summary>Site ou groupe (Location, contrat 0.6.0).</summary>
+internal sealed record LocationItem(
+    string Id,
+    string Name,
+    string Kind,
+    long Revision,
+    int AssetCount = 0,
+    string? ParentId = null,
+    string? OrganizationId = null,
+    string? Prefix = null,
+    string? TimeZone = null,
+    double? Latitude = null,
+    double? Longitude = null,
+    DateTimeOffset? ArchivedAt = null,
+    bool? NumbersIssued = null);
+
+/// <summary>Sites et groupes (LocationPage).</summary>
+internal sealed record LocationPage(IReadOnlyList<LocationItem> Items, string? NextCursor);
+
+/// <summary>Création ou modification d'un site (SiteInput).</summary>
+internal sealed record SiteInput(string Name, string Prefix, string TimeZone, double? Latitude = null, double? Longitude = null);
+
+/// <summary>Création ou modification d'un groupe (GroupInput).</summary>
+internal sealed record GroupInput(string Name, string SiteId);
+
+/// <summary>Nom d'une organisation (OrganizationInput).</summary>
+internal sealed record OrganizationInput(string Name);
+
+/// <summary>Poste (Asset, contrat 0.6.0).</summary>
+internal sealed record AssetItem(
+    string Id,
+    string AssetNumber,
+    string Name,
+    long Revision,
+    string Agent,
+    string Health,
+    bool Maintenance,
+    string Lifecycle,
+    IReadOnlyList<string> Tags,
+    string? GroupId = null,
+    string? SiteId = null,
+    string? OrganizationId = null,
+    string? InstallationId = null,
+    string? Hostname = null,
+    string? Serial = null,
+    string? Responsible = null,
+    DateTimeOffset? LastSeenAt = null,
+    DateTimeOffset? MaintenanceUntil = null,
+    string? LabelReference = null,
+    DateTimeOffset? AnnouncedAt = null,
+    int ActiveIncidents = 0);
+
+/// <summary>Page de postes (AssetPage).</summary>
+internal sealed record AssetPage(IReadOnlyList<AssetItem> Items, string? NextCursor);
+
+/// <summary>Filtres de la liste des postes.</summary>
+internal sealed record AssetQuery(
+    string? Search = null,
+    string? SiteId = null,
+    string? GroupId = null,
+    string? Tag = null,
+    string? Lifecycle = null,
+    bool IncludeRetired = false);
+
+/// <summary>Enregistrement manuel (AssetInput).</summary>
+internal sealed record AssetInput(string Name, string GroupId, string? Serial = null, string? Responsible = null, IReadOnlyList<string>? Tags = null, string? Lifecycle = null);
+
+/// <summary>Renommage, série et étiquettes techniques (AssetUpdate).</summary>
+internal sealed record AssetUpdate(string Name, IReadOnlyList<string> Tags, string? Serial = null);
+
+/// <summary>Changement de cycle de vie (LifecycleChange).</summary>
+/// <remarks>« MaintenanceUntil » est un instant UTC au format du contrat (suffixe « Z »).</remarks>
+internal sealed record LifecycleChange(string Lifecycle, string Reason, string? MaintenanceUntil = null);
+
+/// <summary>Affectation à un groupe et à un responsable (AssignmentInput).</summary>
+internal sealed record AssignmentInput(string GroupId, string Reason, string? Responsible = null);
+
+/// <summary>Ligne de l'historique des affectations (Assignment).</summary>
+internal sealed record AssignmentItem(
+    string Id,
+    string GroupId,
+    string GroupName,
+    string SiteId,
+    string SiteName,
+    DateTimeOffset StartedAt,
+    string Actor,
+    string Reason,
+    DateTimeOffset? EndedAt = null,
+    string? Responsible = null);
+
+/// <summary>Historique des affectations (AssignmentPage).</summary>
+internal sealed record AssignmentPage(IReadOnlyList<AssignmentItem> Items, string? NextCursor);
+
+/// <summary>Événement de l'historique du poste (AssetEvent).</summary>
+internal sealed record AssetEventItem(string Id, DateTimeOffset At, string Kind, string Actor, IReadOnlyDictionary<string, string> Detail, string? Reason = null);
+
+/// <summary>Historique du poste (AssetEventPage).</summary>
+internal sealed record AssetEventPage(IReadOnlyList<AssetEventItem> Items, string? NextCursor);
+
+/// <summary>Étiquette QR (QrReference) et textes imprimés.</summary>
+internal sealed record LabelItem(string Reference, string AssetId, DateTimeOffset IssuedAt, string? AssetNumber = null, string? AssetName = null, string? OrganizationName = null);
+
+/// <summary>Résolution d'une référence scannée (LabelResolution).</summary>
+internal sealed record LabelResolution(string Reference, string Status, string AssetId, string AssetNumber, string? OrganizationId = null, DateTimeOffset? RevokedAt = null);
+
+/// <summary>Référence saisie ou scannée (QrLookup).</summary>
+internal sealed record LabelLookup(string Reference);
+
+/// <summary>Étiquettes techniques utilisées (TagList).</summary>
+internal sealed record TagList(IReadOnlyList<string> Items);
+
+/// <summary>Tentative refusée (Refusal).</summary>
+internal sealed record RefusalItem(string Id, string Kind, string Reason, string Address, DateTimeOffset FirstAt, DateTimeOffset LastAt, long Count, string? Machine = null);
+
+/// <summary>Agents inconnus (RefusalPage).</summary>
+internal sealed record RefusalPage(IReadOnlyList<RefusalItem> Items, string? NextCursor);
+
+/// <summary>Demande de code d'enrôlement.</summary>
+internal sealed record InvitationRequest(string? GroupId = null, string? AssetId = null);
+
 internal sealed record RevocationReceipt(string Id, string Status, DateTimeOffset RecordedAt);
 
 internal sealed record ProblemBody(string? Code, string? Title, string? Detail);
@@ -166,4 +297,25 @@ internal sealed record ProblemBody(string? Code, string? Title, string? Detail);
 [JsonSerializable(typeof(RevocationReceipt))]
 [JsonSerializable(typeof(ProblemBody))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
+[JsonSerializable(typeof(OrganizationPage))]
+[JsonSerializable(typeof(OrganizationItem))]
+[JsonSerializable(typeof(OrganizationInput))]
+[JsonSerializable(typeof(LocationPage))]
+[JsonSerializable(typeof(LocationItem))]
+[JsonSerializable(typeof(SiteInput))]
+[JsonSerializable(typeof(GroupInput))]
+[JsonSerializable(typeof(AssetPage))]
+[JsonSerializable(typeof(AssetItem))]
+[JsonSerializable(typeof(AssetInput))]
+[JsonSerializable(typeof(AssetUpdate))]
+[JsonSerializable(typeof(LifecycleChange))]
+[JsonSerializable(typeof(AssignmentInput))]
+[JsonSerializable(typeof(AssignmentPage))]
+[JsonSerializable(typeof(AssetEventPage))]
+[JsonSerializable(typeof(LabelItem))]
+[JsonSerializable(typeof(LabelResolution))]
+[JsonSerializable(typeof(LabelLookup))]
+[JsonSerializable(typeof(TagList))]
+[JsonSerializable(typeof(RefusalPage))]
+[JsonSerializable(typeof(InvitationRequest))]
 internal sealed partial class AdminJsonContext : JsonSerializerContext;

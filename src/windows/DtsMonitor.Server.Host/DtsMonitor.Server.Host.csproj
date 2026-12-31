@@ -6,7 +6,7 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>DtsMonitor.Server.Host</RootNamespace>
     <AssemblyName>DtsMonitor.Server.Host</AssemblyName>
-    <Version>0.5.6</Version>
+    <Version>0.5.7</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 

@@ -39,7 +39,7 @@ public sealed class EdgeAdminClientTests : IDisposable
         var handler = new StubHandler(HttpStatusCode.Created, """{"invitationId":"i","oneTimeCode":"K7QM-2XPA-9DRT-H4WE","expiresAt":"2026-12-22T10:00:00.000Z","groupId":"g","groupName":"Postes","serverUrls":["https://192.168.1.70:8443/"],"authorityFingerprint":"AB"}""");
         using var client = new EdgeAdminClient(Configure(), handler);
 
-        var invitation = await client.CreateInvitationAsync(null, _cancellation);
+        var invitation = await client.CreateInvitationAsync(null, null, _cancellation);
 
         Assert.Equal("K7QM-2XPA-9DRT-H4WE", invitation.OneTimeCode);
         Assert.Equal("http://127.0.0.1:18444/admin/v1/invitations", handler.LastRequest!.RequestUri!.ToString());

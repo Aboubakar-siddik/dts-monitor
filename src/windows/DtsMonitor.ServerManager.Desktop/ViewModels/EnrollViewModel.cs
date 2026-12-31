@@ -41,6 +41,65 @@ internal sealed partial class EnrollViewModel(IEdgeAdminClient admin, IClipboard
 
     public ObservableCollection<string> Addresses { get; } = [];
 
+    /// <summary>Groupes actifs de l'organisation courante (« Site › Groupe »).</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<Choice> Groups { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial string? SelectedGroupId { get; set; }
+
+    /// <summary>Code réservé à un poste existant (réinstallation de Windows, poste enregistré à la main).</summary>
+    [ObservableProperty]
+    public partial bool ForExistingAsset { get; set; }
+
+    /// <summary>Postes sans agent actif (jamais équipés ou dont l'agent a été révoqué), non réformés.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<Choice> EligibleAssets { get; private set; } = [];
+
+    [ObservableProperty]
+    public partial string? SelectedAssetId { get; set; }
+
+    /// <summary>Relit les groupes et les postes réenrôlables de l'organisation courante.</summary>
+    public async Task RefreshAsync()
+    {
+        try
+        {
+            var locations = await admin.GetLocationsAsync(false, CancellationToken.None);
+            var sites = locations.Where(item => item.Kind == "site").ToDictionary(item => item.Id, StringComparer.Ordinal);
+            Groups = locations
+                .Where(item => item.Kind == "group" && item.ParentId is { } site && sites.ContainsKey(site))
+                .Select(item => new Choice(item.Id, $"{sites[item.ParentId!].Name} › {item.Name}"))
+                .OrderBy(choice => choice.Label, StringComparer.CurrentCulture)
+                .ToList();
+            if (SelectedGroupId is null || Groups.All(choice => choice.Value != SelectedGroupId))
+            {
+                SelectedGroupId = Groups.Count > 0 ? Groups[0].Value : null;
+            }
+
+            var assets = await admin.GetAssetsAsync(new AssetQuery(), CancellationToken.None);
+            EligibleAssets = assets
+                .Where(item => item.Agent is "notEnrolled" or "revoked" && item.Lifecycle != "retired")
+                .Select(item => new Choice(item.Id, $"{item.AssetNumber} — {item.Name}"))
+                .ToList();
+            if (SelectedAssetId is not null && EligibleAssets.All(choice => choice.Value != SelectedAssetId))
+            {
+                SelectedAssetId = null;
+            }
+        }
+        catch (EdgeAdminException failure)
+        {
+            Message = failure.Message;
+        }
+    }
+
+    /// <summary>Prépare un code de réenrôlement pour un poste donné (depuis l'écran « Agents inconnus » ou une fiche).</summary>
+    public void PrepareFor(string? assetId)
+    {
+        ForExistingAsset = assetId is not null;
+        SelectedAssetId = assetId;
+        HasCode = false;
+    }
+
     private DateTimeOffset ExpiresAt { get; set; }
 
     private string RawFingerprint { get; set; } = string.Empty;
@@ -69,7 +128,13 @@ internal sealed partial class EnrollViewModel(IEdgeAdminClient admin, IClipboard
         Message = string.Empty;
         try
         {
-            var invitation = await admin.CreateInvitationAsync(null, CancellationToken.None);
+            if (ForExistingAsset && SelectedAssetId is null)
+            {
+                Message = "Choisissez le poste à réenrôler, ou décochez « Pour un poste existant ».";
+                return;
+            }
+
+            var invitation = await admin.CreateInvitationAsync(SelectedGroupId, ForExistingAsset ? SelectedAssetId : null, CancellationToken.None);
             Code = invitation.OneTimeCode;
             ExpiresAt = invitation.ExpiresAt;
             GroupName = invitation.GroupName;

@@ -60,6 +60,89 @@ internal static class Formats
         return (label, severity);
     }
 
+    /// <summary>État affiché d'un poste du parc (lot 5.5) : réformé, sans agent ou présence de son agent.</summary>
+    public static (string Label, Severity Severity) Presence(AssetItem item, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Lifecycle == "retired")
+        {
+            return ("Réformé", Severity.Neutral);
+        }
+
+        if (item.Agent == "notEnrolled")
+        {
+            return ("Sans agent", Severity.Neutral);
+        }
+
+        var (label, severity) = Device(item.Agent);
+        if (item.Agent is "suspended" or "shutdown" && item.AnnouncedAt is { } announced)
+        {
+            var local = announced.ToLocalTime();
+            var sameDay = local.Date == now.ToLocalTime().Date;
+            label += " depuis " + local.ToString(sameDay ? "HH:mm" : "dd/MM HH:mm", French);
+        }
+
+        return (label, severity);
+    }
+
+    /// <summary>Santé d'un poste du parc : incidents ouverts ou pris en charge.</summary>
+    public static (string Label, Severity Severity) Health(AssetItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Health switch
+        {
+            "critical" => ($"{item.ActiveIncidents} alerte(s) dont critique", Severity.Error),
+            "warning" => ($"{item.ActiveIncidents} alerte(s)", Severity.Warning),
+            _ => (string.Empty, Severity.Good),
+        };
+    }
+
+    /// <summary>Cycle de vie du matériel (ADR 0016, O6).</summary>
+    public static string Lifecycle(string lifecycle) => lifecycle switch
+    {
+        "inService" => "En service",
+        "inStock" => "En stock",
+        "maintenance" => "En maintenance",
+        "retired" => "Réformé",
+        _ => lifecycle,
+    };
+
+    /// <summary>Motif d'un refus (agents inconnus).</summary>
+    public static string RefusalReason(string reason) => reason switch
+    {
+        "codeUnknown" => "code d'enrôlement inconnu",
+        "codeExpired" => "code d'enrôlement expiré",
+        "codeUsed" => "code d'enrôlement déjà utilisé",
+        "tooManyAttempts" => "trop de tentatives",
+        "invalidRequest" => "demande non conforme",
+        "unknownAuthority" => "certificat absent ou d'une autre autorité",
+        "certificateRevoked" => "installation révoquée",
+        "certificateExpired" => "certificat expiré",
+        "assetRetired" => "poste réformé",
+        _ => reason,
+    };
+
+    /// <summary>Ligne lisible de l'historique d'un poste (renommage, cycle de vie, étiquette QR…).</summary>
+    public static string AssetEvent(AssetEventItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        string Value(string key) => item.Detail.TryGetValue(key, out var value) ? value : string.Empty;
+        var text = item.Kind switch
+        {
+            "registered" => $"Enregistré sous le numéro {Value("to")}",
+            "renamed" => $"Renommé de « {Value("from")} » en « {Value("to")} »",
+            "lifecycle" => "Cycle de vie : " + Lifecycle(Value("lifecycle"))
+                + (item.Detail.TryGetValue("maintenanceUntil", out var until) && DateTimeOffset.TryParse(until, French, DateTimeStyles.AssumeUniversal, out var end)
+                    ? $" jusqu'au {DateTime(end)}"
+                    : string.Empty),
+            "labelIssued" => $"Étiquette QR émise ({Value("reference")})",
+            "labelReplaced" => $"Étiquette QR remplacée ({Value("to")}), l'ancienne est annulée",
+            "reenrolled" => "Réenrôlé : nouvel agent installé",
+            _ => item.Kind,
+        };
+        return item.Reason is { Length: > 0 } reason ? $"{text} — {reason}" : text;
+    }
+
     /// <summary>Santé d'un poste : incidents ouverts ou pris en charge.</summary>
     public static (string Label, Severity Severity) Health(InstallationSummary item) => item.Health switch
     {

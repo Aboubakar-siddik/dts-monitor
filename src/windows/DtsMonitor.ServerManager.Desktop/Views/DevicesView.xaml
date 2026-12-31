@@ -25,20 +25,76 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="340" />
+            <ColumnDefinition Width="360" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.ColumnSpan="2" Text="Postes" Style="{StaticResource PageTitle}" />
-        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,12">
+        <DockPanel Grid.ColumnSpan="2">
+            <Button DockPanel.Dock="Right" Content="Enregistrer un poste sans agent" Style="{StaticResource SecondaryButton}"
+                    Command="{Binding BeginCreateCommand}" VerticalAlignment="Center" />
+            <TextBlock Text="Postes" Style="{StaticResource PageTitle}" />
+        </DockPanel>
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,8">
+            <WrapPanel>
+                <Grid Width="280" Margin="0,0,8,8">
+                    <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=400}" Style="{StaticResource Field}" Margin="0"
+                             ToolTip="Numéro, nom, nom Windows, série, adresse MAC, responsable, étiquette ou code QR (douchette)" />
+                    <TextBlock Text="Rechercher : numéro, nom, série, MAC, QR…" Foreground="{StaticResource TextSecondary}" Margin="10,0,0,0"
+                               VerticalAlignment="Center" IsHitTestVisible="False"
+                               Visibility="{Binding Search, Converter={StaticResource EmptyToCollapsed}, ConverterParameter=Invert}" />
+                </Grid>
+                <ComboBox ItemsSource="{Binding SiteFilters}" SelectedValue="{Binding SiteFilter}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                          Width="170" Padding="8,5" Margin="0,0,8,8" />
+                <ComboBox ItemsSource="{Binding GroupFilters}" SelectedValue="{Binding GroupFilter}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                          Width="200" Padding="8,5" Margin="0,0,8,8" />
+                <ComboBox ItemsSource="{Binding TagFilters}" SelectedValue="{Binding TagFilter}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                          Width="160" Padding="8,5" Margin="0,0,8,8" />
+                <ComboBox ItemsSource="{Binding LifecycleFilters}" SelectedValue="{Binding LifecycleFilter}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                          Width="220" Padding="8,5" Margin="0,0,0,8" />
+            </WrapPanel>
             <TextBlock Text="{Binding Summary}" Style="{StaticResource Secondary}" />
-            <TextBlock Text="{Binding Message}" Foreground="#C62828" TextWrapping="Wrap" Visibility="{Binding Message, Converter={StaticResource EmptyToCollapsed}}" />
+            <TextBlock Text="{Binding Message}" Foreground="#9A6700" TextWrapping="Wrap" Visibility="{Binding Message, Converter={StaticResource EmptyToCollapsed}}" />
         </StackPanel>
 
-        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="6" Margin="0,0,16,0">
+        <Border Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource Card}" Visibility="{Binding IsCreatingAsset, Converter={StaticResource EmptyToCollapsed}}">
+            <StackPanel>
+                <TextBlock Text="Nouveau poste sans agent" Style="{StaticResource SectionTitle}" />
+                <WrapPanel>
+                    <StackPanel Width="220" Margin="0,0,12,0">
+                        <TextBlock Text="Nom" Style="{StaticResource Label}" />
+                        <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" MaxLength="120" />
+                    </StackPanel>
+                    <StackPanel Width="260" Margin="0,0,12,0">
+                        <TextBlock Text="Groupe" Style="{StaticResource Label}" />
+                        <ComboBox ItemsSource="{Binding ActiveGroups}" SelectedValue="{Binding NewGroupId}" SelectedValuePath="Value"
+                                  DisplayMemberPath="Label" Padding="8,5" Margin="0,4,0,12" />
+                    </StackPanel>
+                    <StackPanel Width="160" Margin="0,0,12,0">
+                        <TextBlock Text="Numéro de série" Style="{StaticResource Label}" />
+                        <TextBox Text="{Binding NewSerial, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" MaxLength="120" />
+                    </StackPanel>
+                    <StackPanel Width="200" Margin="0,0,12,0">
+                        <TextBlock Text="Responsable" Style="{StaticResource Label}" />
+                        <TextBox Text="{Binding NewResponsible, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" MaxLength="120" />
+                    </StackPanel>
+                    <StackPanel Width="200" Margin="0,0,12,0">
+                        <TextBlock Text="Étiquettes (virgules)" Style="{StaticResource Label}" />
+                        <TextBox Text="{Binding NewTags, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" />
+                    </StackPanel>
+                </WrapPanel>
+                <CheckBox Content="En stock (pas encore déployé)" IsChecked="{Binding NewInStock}" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10" />
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Enregistrer le poste" Style="{StaticResource PrimaryButton}" Command="{Binding CreateCommand}" />
+                    <Button Content="Annuler" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCreateCommand}" Margin="8,0,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="6" Margin="0,0,16,0">
             <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemTemplate>
@@ -51,15 +107,21 @@
                             <Ellipse Width="9" Height="9" VerticalAlignment="Top" Margin="0,5,0,0"
                                      Fill="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
                             <StackPanel Grid.Column="1">
-                                <TextBlock FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}">
+                                <TextBlock FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap">
                                     <Run Text="{Binding Number, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Name, Mode=OneWay}" />
                                 </TextBlock>
+                                <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Text="{Binding Group}"
+                                           Visibility="{Binding Group, Converter={StaticResource EmptyToCollapsed}}" />
                                 <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap">
                                     <Run Text="{Binding StateLabel, Mode=OneWay}" Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" /><Run Text=" · vu " /><Run Text="{Binding LastSeen, Mode=OneWay}" />
                                 </TextBlock>
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="#57606A" Text="{Binding LifecycleLabel}"
+                                           Visibility="{Binding LifecycleLabel, Converter={StaticResource EmptyToCollapsed}}" />
                                 <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding HealthLabel}"
                                            Foreground="{Binding HealthSeverity, Converter={StaticResource SeverityBrush}}"
                                            Visibility="{Binding HealthLabel, Converter={StaticResource EmptyToCollapsed}}" />
+                                <TextBlock FontSize="11" Foreground="{StaticResource Accent}" Text="{Binding Tags}" TextWrapping="Wrap"
+                                           Visibility="{Binding Tags, Converter={StaticResource EmptyToCollapsed}}" />
                             </StackPanel>
                         </Grid>
                     </DataTemplate>
@@ -67,135 +129,210 @@
             </ListBox>
         </Border>
 
-        <ScrollViewer Grid.Row="2" Grid.Column="1" VerticalScrollBarVisibility="Auto" DataContext="{Binding Detail}"
-                      Visibility="{Binding Converter={StaticResource EmptyToCollapsed}}">
+        <ScrollViewer Grid.Row="3" Grid.Column="1" VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding Parc, Converter={StaticResource EmptyToCollapsed}}">
             <StackPanel>
-                <Border Style="{StaticResource Card}">
+                <Border Style="{StaticResource Card}" DataContext="{Binding Parc}">
                     <StackPanel>
-                        <DockPanel LastChildFill="True">
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding StateLabel}" FontWeight="SemiBold"
-                                       Margin="16,4,0,0" VerticalAlignment="Top" TextWrapping="NoWrap"
-                                       Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
-                            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" FontSize="17"
-                                       TextWrapping="Wrap" />
-                        </DockPanel>
+                        <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" FontSize="17" TextWrapping="Wrap" />
                         <ContentPresenter Content="{Binding Identity}" ContentTemplate="{StaticResource Lines}" />
+                        <Border Style="{StaticResource Banner}" Background="#E6F4EA" Margin="0,8,0,0"
+                                Visibility="{Binding Message, Converter={StaticResource EmptyToCollapsed}}">
+                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="#1A7F37" FontWeight="SemiBold" />
+                        </Border>
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="Incidents" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="{Binding IncidentSummary}" Style="{StaticResource Secondary}" Margin="0,0,0,6" />
-                        <ContentPresenter Content="{Binding Incidents}" ContentTemplate="{StaticResource Lines}" />
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}" DataContext="{Binding History}">
-                    <StackPanel>
-                        <DockPanel Margin="0,0,0,6">
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                <ComboBox ItemsSource="{Binding Metrics}" SelectedItem="{Binding SelectedMetric}" DisplayMemberPath="Label"
-                                          Width="170" Padding="8,4" Margin="0,0,8,0" />
-                                <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" DisplayMemberPath="Label"
-                                          Width="110" Padding="8,4" />
-                            </StackPanel>
-                            <TextBlock Text="Historique" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
-                        </DockPanel>
-                        <TextBlock Text="{Binding Message}" Style="{StaticResource Secondary}" TextWrapping="Wrap"
-                                   Visibility="{Binding Message, Converter={StaticResource EmptyToCollapsed}}" />
-                        <StackPanel Visibility="{Binding HasData, Converter={StaticResource EmptyToCollapsed}}">
-                            <Grid Height="140" Margin="0,4,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="70" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding MaximumLabel}" Style="{StaticResource Secondary}" FontSize="11" VerticalAlignment="Top" />
-                                <TextBlock Text="0" Style="{StaticResource Secondary}" FontSize="11" VerticalAlignment="Bottom" />
-                                <Border Grid.Column="1" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,0,1">
-                                    <Viewbox Stretch="Fill">
-                                        <Canvas Width="600" Height="140">
-                                            <Line X1="0" Y1="70" X2="600" Y2="70" Stroke="#E1E6EC" StrokeThickness="1" />
-                                            <ItemsControl ItemsSource="{Binding Segments}" Width="600" Height="140">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <Grid />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <Polyline Points="{Binding Points}" Stroke="{Binding Stroke}" StrokeThickness="{Binding Thickness}" StrokeLineJoin="Round"
-                                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </Canvas>
-                                    </Viewbox>
-                                </Border>
-                            </Grid>
-                            <DockPanel Margin="70,2,0,8">
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding EndLabel}" Style="{StaticResource Secondary}" FontSize="11" />
-                                <TextBlock Text="{Binding StartLabel}" Style="{StaticResource Secondary}" FontSize="11" />
+                <StackPanel DataContext="{Binding Detail}" Visibility="{Binding Converter={StaticResource EmptyToCollapsed}}">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel LastChildFill="True">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding StateLabel}" FontWeight="SemiBold"
+                                           Margin="16,4,0,0" VerticalAlignment="Top" TextWrapping="NoWrap"
+                                           Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
+                                <TextBlock Text="Agent" Style="{StaticResource SectionTitle}" />
                             </DockPanel>
-                            <ItemsControl ItemsSource="{Binding Legend}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
-                                            <Rectangle Width="14" Height="3" Fill="{Binding Stroke}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                            <TextBlock Text="{Binding Text}" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <TextBlock Text="{Binding LevelLabel}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <ContentPresenter Content="{Binding Identity}" ContentTemplate="{StaticResource Lines}" />
                         </StackPanel>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="Dernières mesures" Style="{StaticResource SectionTitle}" />
-                        <ContentPresenter Content="{Binding Measurements}" ContentTemplate="{StaticResource Lines}" />
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="Matériel" Style="{StaticResource SectionTitle}" />
-                        <ContentPresenter Content="{Binding Hardware}" ContentTemplate="{StaticResource Lines}" />
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="Réseau" Style="{StaticResource SectionTitle}" />
-                        <ContentPresenter Content="{Binding Network}" ContentTemplate="{StaticResource Lines}" />
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}">
-                    <StackPanel>
-                        <TextBlock Text="Logiciels" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="{Binding SoftwareSummary}" Style="{StaticResource Secondary}" Margin="0,0,0,8" />
-                        <Expander Header="Afficher la liste">
-                            <ContentPresenter Content="{Binding Software}" ContentTemplate="{StaticResource Lines}" Margin="0,8,0,0" />
-                        </Expander>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Card}" Visibility="{Binding IsActive, Converter={StaticResource EmptyToCollapsed}}">
-                    <StackPanel>
-                        <TextBlock Text="Révocation" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Style="{StaticResource Secondary}" Text="Le poste ne pourra plus transmettre de données ; un nouvel enrôlement sera nécessaire. Ses données déjà reçues sont conservées." />
-                        <Button Content="Révoquer ce poste…" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,10,0,0"
-                                Command="{Binding BeginRevokeCommand}"
-                                Visibility="{Binding IsConfirmingRevocation, Converter={StaticResource EmptyToCollapsed}, ConverterParameter=Invert}" />
-                        <StackPanel Visibility="{Binding IsConfirmingRevocation, Converter={StaticResource EmptyToCollapsed}}" Margin="0,10,0,0">
-                            <TextBlock Text="Motif (obligatoire)" Foreground="{StaticResource TextPrimary}" />
-                            <TextBox Text="{Binding RevocationReason, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" MaxLength="180" />
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="Confirmer la révocation" Style="{StaticResource DangerButton}" Command="{Binding ConfirmRevokeCommand}" />
-                                <Button Content="Annuler" Style="{StaticResource SecondaryButton}" Command="{Binding CancelRevokeCommand}" Margin="8,0,0,0" />
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Incidents" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{Binding IncidentSummary}" Style="{StaticResource Secondary}" Margin="0,0,0,6" />
+                            <ContentPresenter Content="{Binding Incidents}" ContentTemplate="{StaticResource Lines}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" DataContext="{Binding History}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <ComboBox ItemsSource="{Binding Metrics}" SelectedItem="{Binding SelectedMetric}" DisplayMemberPath="Label"
+                                              Width="170" Padding="8,4" Margin="0,0,8,0" />
+                                    <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" DisplayMemberPath="Label"
+                                              Width="110" Padding="8,4" />
+                                </StackPanel>
+                                <TextBlock Text="Historique" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <TextBlock Text="{Binding Message}" Style="{StaticResource Secondary}" TextWrapping="Wrap"
+                                       Visibility="{Binding Message, Converter={StaticResource EmptyToCollapsed}}" />
+                            <StackPanel Visibility="{Binding HasData, Converter={StaticResource EmptyToCollapsed}}">
+                                <Grid Height="140" Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="70" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding MaximumLabel}" Style="{StaticResource Secondary}" FontSize="11" VerticalAlignment="Top" />
+                                    <TextBlock Text="0" Style="{StaticResource Secondary}" FontSize="11" VerticalAlignment="Bottom" />
+                                    <Border Grid.Column="1" BorderBrush="{StaticResource CardBorder}" BorderThickness="1,0,0,1">
+                                        <Viewbox Stretch="Fill">
+                                            <Canvas Width="600" Height="140">
+                                                <Line X1="0" Y1="70" X2="600" Y2="70" Stroke="#E1E6EC" StrokeThickness="1" />
+                                                <ItemsControl ItemsSource="{Binding Segments}" Width="600" Height="140">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <Grid />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Polyline Points="{Binding Points}" Stroke="{Binding Stroke}" StrokeThickness="{Binding Thickness}" StrokeLineJoin="Round"
+                                                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Border>
+                                </Grid>
+                                <DockPanel Margin="70,2,0,8">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding EndLabel}" Style="{StaticResource Secondary}" FontSize="11" />
+                                    <TextBlock Text="{Binding StartLabel}" Style="{StaticResource Secondary}" FontSize="11" />
+                                </DockPanel>
+                                <ItemsControl ItemsSource="{Binding Legend}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
+                                                <Rectangle Width="14" Height="3" Fill="{Binding Stroke}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                <TextBlock Text="{Binding Text}" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="{Binding LevelLabel}" Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
                             </StackPanel>
                         </StackPanel>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource Banner}" Background="#EEF1F4" Visibility="{Binding Message, Converter={StaticResource EmptyToCollapsed}}">
-                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="#57606A" />
-                </Border>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Dernières mesures" Style="{StaticResource SectionTitle}" />
+                            <ContentPresenter Content="{Binding Measurements}" ContentTemplate="{StaticResource Lines}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Matériel" Style="{StaticResource SectionTitle}" />
+                            <ContentPresenter Content="{Binding Hardware}" ContentTemplate="{StaticResource Lines}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Réseau" Style="{StaticResource SectionTitle}" />
+                            <ContentPresenter Content="{Binding Network}" ContentTemplate="{StaticResource Lines}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Logiciels" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{Binding SoftwareSummary}" Style="{StaticResource Secondary}" Margin="0,0,0,8" />
+                            <Expander Header="Afficher la liste">
+                                <ContentPresenter Content="{Binding Software}" ContentTemplate="{StaticResource Lines}" Margin="0,8,0,0" />
+                            </Expander>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Visibility="{Binding IsActive, Converter={StaticResource EmptyToCollapsed}}">
+                        <StackPanel>
+                            <TextBlock Text="Révocation" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Style="{StaticResource Secondary}" Text="Le poste ne pourra plus transmettre de données ; un nouvel enrôlement sera nécessaire. Ses données déjà reçues sont conservées." />
+                            <Button Content="Révoquer ce poste…" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                    Command="{Binding BeginRevokeCommand}"
+                                    Visibility="{Binding IsConfirmingRevocation, Converter={StaticResource EmptyToCollapsed}, ConverterParameter=Invert}" />
+                            <StackPanel Visibility="{Binding IsConfirmingRevocation, Converter={StaticResource EmptyToCollapsed}}" Margin="0,10,0,0">
+                                <TextBlock Text="Motif (obligatoire)" Foreground="{StaticResource TextPrimary}" />
+                                <TextBox Text="{Binding RevocationReason, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" MaxLength="180" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Confirmer la révocation" Style="{StaticResource DangerButton}" Command="{Binding ConfirmRevokeCommand}" />
+                                    <Button Content="Annuler" Style="{StaticResource SecondaryButton}" Command="{Binding CancelRevokeCommand}" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Banner}" Background="#EEF1F4" Visibility="{Binding Message, Converter={StaticResource EmptyToCollapsed}}">
+                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="#57606A" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel DataContext="{Binding Parc}">
+                    <Border Style="{StaticResource Card}" IsEnabled="{Binding CanEdit}">
+                        <StackPanel>
+                            <TextBlock Text="Nom et étiquettes" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="Nom du poste (le numéro de parc ne change jamais)" Style="{StaticResource Label}" />
+                            <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" MaxLength="120" />
+                            <TextBlock Text="Étiquettes techniques, séparées par des virgules (ex. portable, comptabilité)" Style="{StaticResource Label}" />
+                            <TextBox Text="{Binding EditTags, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" />
+                            <StackPanel Visibility="{Binding HasAgent, Converter={StaticResource EmptyToCollapsed}, ConverterParameter=Invert}">
+                                <TextBlock Text="Numéro de série" Style="{StaticResource Label}" />
+                                <TextBox Text="{Binding EditSerial, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" MaxLength="120" />
+                            </StackPanel>
+                            <Button Content="Enregistrer" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" IsEnabled="{Binding CanEdit}">
+                        <StackPanel>
+                            <TextBlock Text="Affectation" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="Groupe" Style="{StaticResource Label}" />
+                            <ComboBox ItemsSource="{Binding Groups}" SelectedValue="{Binding SelectedGroupId}" SelectedValuePath="Value"
+                                      DisplayMemberPath="Label" Padding="8,5" Margin="0,4,0,12" />
+                            <TextBlock Text="Utilisateur responsable (facultatif)" Style="{StaticResource Label}" />
+                            <TextBox Text="{Binding EditResponsible, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" MaxLength="120" />
+                            <TextBlock Text="Motif du changement (obligatoire)" Style="{StaticResource Label}" />
+                            <TextBox Text="{Binding MoveReason, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" MaxLength="240" />
+                            <Button Content="Enregistrer l'affectation" Style="{StaticResource PrimaryButton}" Command="{Binding MoveCommand}" HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" IsEnabled="{Binding CanEdit}">
+                        <StackPanel>
+                            <TextBlock Text="Cycle de vie" Style="{StaticResource SectionTitle}" />
+                            <ComboBox ItemsSource="{Binding Lifecycles}" SelectedValue="{Binding SelectedLifecycle}" SelectedValuePath="Value"
+                                      DisplayMemberPath="Label" Padding="8,5" Margin="0,4,0,12" />
+                            <StackPanel Visibility="{Binding IsMaintenanceTarget, Converter={StaticResource EmptyToCollapsed}}">
+                                <TextBlock Text="Fin prévue (jj/mm/aaaa hh:mm, facultative) : retour automatique en service" Style="{StaticResource Label}" />
+                                <TextBox Text="{Binding MaintenanceUntil, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" />
+                            </StackPanel>
+                            <TextBlock Text="Motif (obligatoire)" Style="{StaticResource Label}" />
+                            <TextBox Text="{Binding LifecycleReason, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Field}" MaxLength="240" />
+                            <CheckBox Content="Je confirme la réforme : définitive, elle révoque l'agent du poste" IsChecked="{Binding ConfirmRetire}"
+                                      Foreground="#C62828" Margin="0,0,0,10"
+                                      Visibility="{Binding IsRetireTarget, Converter={StaticResource EmptyToCollapsed}}" />
+                            <Button Content="Appliquer" Style="{StaticResource PrimaryButton}" Command="{Binding ApplyLifecycleCommand}" HorizontalAlignment="Left" />
+                            <TextBlock Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="En maintenance : aucune nouvelle alerte. En stock : pas d'alerte de perte de contact. Réformé : définitif, le numéro n'est jamais réattribué." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" IsEnabled="{Binding CanEdit}">
+                        <StackPanel>
+                            <TextBlock Text="Étiquette QR" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{Binding LabelText}" Style="{StaticResource Secondary}" Margin="0,0,0,8" />
+                            <Button Content="{Binding IssueLabelText}" Style="{StaticResource SecondaryButton}" Command="{Binding IssueLabelCommand}" HorizontalAlignment="Left" />
+                            <TextBlock Style="{StaticResource Secondary}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Text="Le QR ne contient qu'un code aléatoire, sans adresse ni donnée du poste. Remplacer une étiquette annule l'ancienne." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Historique du poste" Style="{StaticResource SectionTitle}" />
+                            <ContentPresenter Content="{Binding History}" ContentTemplate="{StaticResource Lines}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </Grid>

@@ -65,6 +65,13 @@ public sealed class VisualRenderingTests
 
                 main.Rules.RefreshAsync().GetAwaiter().GetResult();
                 Render(output, "serveur-7-regles", main, main.Rules);
+
+                main.Parc.RefreshAsync().GetAwaiter().GetResult();
+                main.Parc.Selected = main.Parc.Rows[2];
+                Render(output, "serveur-8-parc", main, main.Parc);
+
+                main.Refusals.RefreshAsync().GetAwaiter().GetResult();
+                Render(output, "serveur-9-agents-inconnus", main, main.Refusals);
             });
         }
         finally
@@ -76,7 +83,7 @@ public sealed class VisualRenderingTests
         }
 
         Assert.Empty(bindingErrors);
-        Assert.Equal(7, Directory.GetFiles(output, "serveur-*.png").Length);
+        Assert.Equal(9, Directory.GetFiles(output, "serveur-*.png").Length);
     }
 
     private static void Render(string output, string name, MainViewModel main, object page)

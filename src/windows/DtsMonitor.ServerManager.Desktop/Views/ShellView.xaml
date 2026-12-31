@@ -27,6 +27,12 @@
         <DataTemplate DataType="{x:Type vm:RulesViewModel}">
             <views:RulesView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ParcViewModel}">
+            <views:ParcView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:RefusalsViewModel}">
+            <views:RefusalsView />
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
@@ -36,7 +42,7 @@
         </Grid.ColumnDefinitions>
 
         <DockPanel Background="{StaticResource SidebarBackground}">
-            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,22,18,26">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="18,22,18,18">
                 <Image Source="/DtsMonitor.ServerManager.Desktop;component/Assets/dts-monitor-64.png" Width="34" Height="34" />
                 <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
                     <TextBlock Text="DTS Monitor" Foreground="White" FontSize="16" FontWeight="SemiBold" />
@@ -47,9 +53,17 @@
                        FontSize="11" Margin="18,0,18,16" TextWrapping="Wrap" />
             <Button DockPanel.Dock="Bottom" Content="Actualiser" Style="{StaticResource SecondaryButton}"
                     Command="{Binding RefreshCommand}" Margin="18,0,18,12" />
+            <StackPanel DockPanel.Dock="Top" Margin="18,0,18,14"
+                        Visibility="{Binding Organizations.Items.Count, Converter={StaticResource EmptyToCollapsed}}">
+                <TextBlock Text="Organisation" Foreground="{StaticResource SidebarText}" FontSize="11" Margin="0,0,0,4" />
+                <ComboBox ItemsSource="{Binding Organizations.Items}" SelectedItem="{Binding Organizations.Selected}"
+                          DisplayMemberPath="Label" Padding="8,4" />
+            </StackPanel>
             <StackPanel Margin="10,0">
                 <Button Content="État" Style="{StaticResource NavButton}" Tag="{Binding IsStatusPage}"
                         Command="{Binding NavigateCommand}" CommandParameter="status" />
+                <Button Content="Parc" Style="{StaticResource NavButton}" Tag="{Binding IsParcPage}"
+                        Command="{Binding NavigateCommand}" CommandParameter="parc" />
                 <Button Content="Enrôler un poste" Style="{StaticResource NavButton}" Tag="{Binding IsEnrollPage}"
                         Command="{Binding NavigateCommand}" CommandParameter="enroll" />
                 <Button Content="Postes" Style="{StaticResource NavButton}" Tag="{Binding IsDevicesPage}"
@@ -66,6 +80,8 @@
                 </Button>
                 <Button Content="Règles d'alerte" Style="{StaticResource NavButton}" Tag="{Binding IsRulesPage}"
                         Command="{Binding NavigateCommand}" CommandParameter="rules" />
+                <Button Content="Agents inconnus" Style="{StaticResource NavButton}" Tag="{Binding IsRefusalsPage}"
+                        Command="{Binding NavigateCommand}" CommandParameter="refusals" />
                 <Button Content="Configuration" Style="{StaticResource NavButton}" Tag="{Binding IsSetupPage}"
                         Command="{Binding NavigateCommand}" CommandParameter="setup" />
                 <Button Content="Journal" Style="{StaticResource NavButton}" Tag="{Binding IsLogPage}"

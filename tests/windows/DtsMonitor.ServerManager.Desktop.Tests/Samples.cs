@@ -69,6 +69,20 @@ internal static class Samples
         new("inc-4", "a-i-2", "memory", "closed", "warning", Now.AddDays(-2), 3, "memory.high", 1, "system", null, Now.AddDays(-2), Now.AddDays(-1)),
     ];
 
+    public static List<LocationItem> Locations() =>
+    [
+        new("site-1", "Site principal", "site", 1, 2, null, "o-1", "DTS", "Africa/Douala", null, null, null, true),
+        new("g-1", "Postes", "group", 1, 2, "site-1", "o-1"),
+        new("site-2", "Agence Garoua", "site", 3, 0, null, "o-1", "GAR", "Africa/Douala", 9.3, 13.4, null, false),
+        new("g-2", "Comptabilité", "group", 2, 0, "site-2", "o-1"),
+    ];
+
+    public static List<RefusalItem> Refusals() =>
+    [
+        new("r-1", "enrollment", "codeExpired", "192.168.1.44", Now.AddDays(-1), Now.AddMinutes(-5), 3),
+        new("r-2", "connection", "certificateRevoked", "192.168.1.51", Now.AddHours(-2), Now.AddMinutes(-1), 1, "DESKTOP-OLD"),
+    ];
+
     public static List<RuleItem> Rules() =>
     [
         new("cpu.high", 1, "measurement", "cpu", "Processeur surchargé", "warning", true, 300, Now.AddDays(-1), "cpu.usage", "percent", "above", 90, 80, 300, 0.6),

@@ -85,11 +85,54 @@ public sealed class RealServerTests : IDisposable
             Assert.Equal(database, status.Database.Name);
             Assert.Matches("^[0-9A-F]{64}$", status.Trust.AuthorityFingerprint);
 
-            var invitation = await client.CreateInvitationAsync(null, _cancellation);
+            var invitation = await client.CreateInvitationAsync(null, null, _cancellation);
             Assert.Matches("^[2-9A-HJ-NP-Z]{4}(-[2-9A-HJ-NP-Z]{4}){3}$", invitation.OneTimeCode);
             Assert.Empty(await client.GetInstallationsAsync(_cancellation));
             var unknown = await Assert.ThrowsAsync<EdgeAdminException>(() => client.RevokeAsync(Guid.NewGuid().ToString(), "test", _cancellation));
             Assert.Equal("INSTALLATION_UNKNOWN", unknown.Code);
+
+            // Parc (lot 5.5) : organisation, site, groupe, poste sans agent, renommage, affectation, cycle de vie, QR.
+            var organization = await client.CreateOrganizationAsync("DTS SARL", _cancellation);
+            Assert.Contains(await client.GetOrganizationsAsync(_cancellation), item => item.Id == organization.Id && item.Status == "active");
+            client.OrganizationId = organization.Id;
+            var site = await client.CreateSiteAsync(new SiteInput("Agence Garoua", "GAR", "Africa/Douala", 9.3, 13.4), _cancellation);
+            var group = await client.CreateGroupAsync(new GroupInput("Comptabilité", site.Id), _cancellation);
+            var other = await client.CreateGroupAsync(new GroupInput("Informatique", site.Id), _cancellation);
+            Assert.Equal(["Agence Garoua", "Comptabilité", "Informatique"], (await client.GetLocationsAsync(false, _cancellation)).Select(item => item.Name));
+            var duplicate = await Assert.ThrowsAsync<EdgeAdminException>(() => client.CreateSiteAsync(new SiteInput("Autre", "GAR", "UTC"), _cancellation));
+            Assert.Equal("PREFIX_TAKEN", duplicate.Code);
+
+            var asset = await client.CreateAssetAsync(new AssetInput("PC accueil", group.Id, "SN-1", "Accueil", ["Portable"], "inStock"), _cancellation);
+            Assert.Equal(("GAR-PC-0001", "notEnrolled", "inStock"), (asset.AssetNumber, asset.Agent, asset.Lifecycle));
+            Assert.Equal(["portable"], asset.Tags);
+            asset = await client.UpdateAssetAsync(asset.Id, asset.Revision, new AssetUpdate("PC-ACCUEIL-01", ["portable", "accueil"], "SN-2"), _cancellation);
+            Assert.Equal(("PC-ACCUEIL-01", "SN-2"), (asset.Name, asset.Serial));
+            var stale = await Assert.ThrowsAsync<EdgeAdminException>(() => client.UpdateAssetAsync(asset.Id, asset.Revision - 1, new AssetUpdate("X", []), _cancellation));
+            Assert.Equal("PRECONDITION_FAILED", stale.Code);
+            asset = await client.AssignAsync(asset.Id, asset.Revision, new AssignmentInput(other.Id, "Mutation", "Awa Bello"), _cancellation);
+            Assert.Equal((other.Id, "Awa Bello"), (asset.GroupId, asset.Responsible));
+            asset = await client.ChangeLifecycleAsync(asset.Id, asset.Revision, new LifecycleChange("maintenance", "Réparation", "2099-01-01T08:00:00Z"), _cancellation);
+            Assert.Equal(("maintenance", true), (asset.Lifecycle, asset.Maintenance));
+            Assert.Equal(2, (await client.GetAssignmentsAsync(asset.Id, _cancellation)).Count);
+            Assert.Contains(await client.GetAssetEventsAsync(asset.Id, _cancellation), item => item.Kind == "renamed");
+            Assert.Null(await client.GetLabelAsync(asset.Id, _cancellation));
+            var label = await client.IssueLabelAsync(asset.Id, _cancellation);
+            Assert.Equal(("GAR-PC-0001", "DTS SARL"), (label.AssetNumber, label.OrganizationName));
+            Assert.Equal("active", (await client.LookupLabelAsync(label.Reference, _cancellation)).Status);
+            Assert.Equal(["GAR-PC-0001"], (await client.GetAssetsAsync(new AssetQuery(Search: "accueil", Tag: "portable"), _cancellation)).Select(item => item.AssetNumber));
+            Assert.Equal(["accueil", "portable"], await client.GetTagsAsync(_cancellation));
+            var reenroll = await client.CreateInvitationAsync(null, asset.Id, _cancellation);
+            Assert.Equal((other.Id, asset.Id), (reenroll.GroupId, reenroll.AssetId));
+            Assert.Empty(await client.GetRefusalsAsync(_cancellation));
+
+            var empty = await client.CreateGroupAsync(new GroupInput("Direction", site.Id), _cancellation);
+            await client.DeleteAsync("groups", empty.Id, empty.Revision, _cancellation);
+            var inUse = await Assert.ThrowsAsync<EdgeAdminException>(() => client.SetArchivedAsync("groups", other.Id, other.Revision, archived: true, _cancellation));
+            Assert.Equal("GROUP_NOT_EMPTY", inUse.Code);
+            var archivedRevision = await client.SetArchivedAsync("groups", group.Id, group.Revision, archived: true, _cancellation);
+            Assert.Equal(group.Revision + 1, archivedRevision);
+            client.OrganizationId = null;
+            Assert.Empty(await client.GetAssetsAsync(new AssetQuery(), _cancellation));
         }
         finally
         {

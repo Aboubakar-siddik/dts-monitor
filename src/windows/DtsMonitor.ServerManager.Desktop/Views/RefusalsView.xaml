@@ -1,0 +1,41 @@
+<UserControl x:Class="DtsMonitor.ServerManager.Desktop.Views.RefusalsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:ClassModifier="internal">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,28" MaxWidth="860" HorizontalAlignment="Left">
+            <TextBlock Text="Agents inconnus" Style="{StaticResource PageTitle}" />
+            <Border Style="{StaticResource Banner}" Background="#EEF1F4">
+                <StackPanel>
+                    <TextBlock TextWrapping="Wrap" Foreground="#57606A"
+                               Text="Tentatives d'enrôlement ou de connexion refusées par le serveur, regroupées par adresse et motif, conservées 30 jours. Aucun code ni certificat n'est enregistré. Un PC sans agent qui ne contacte jamais le serveur n'apparaît pas ici." />
+                    <Button Content="Créer un code d'enrôlement pour régulariser un poste" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding EnrollCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                </StackPanel>
+            </Border>
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource Secondary}" Margin="0,0,0,8" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Message}" Foreground="#C62828" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Visibility="{Binding Message, Converter={StaticResource EmptyToCollapsed}}" />
+            <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Padding="16,12">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right" Margin="16,0,0,0">
+                                    <TextBlock Text="{Binding Count}" FontWeight="SemiBold" Foreground="#9A6700" HorizontalAlignment="Right" />
+                                    <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right">
+                                        <Run Text="dernière " /><Run Text="{Binding LastSeen, Mode=OneWay}" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

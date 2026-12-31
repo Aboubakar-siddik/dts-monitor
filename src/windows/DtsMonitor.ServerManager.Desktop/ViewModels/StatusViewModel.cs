@@ -94,9 +94,13 @@ internal sealed partial class StatusViewModel(IServiceControl service, IEdgeAdmi
         }
     }
 
+    /// <summary>Organisation principale du serveur (choix par défaut de la barre latérale).</summary>
+    public string? OrganizationId { get; private set; }
+
     private void Apply(EdgeStatus status)
     {
         HasServerInfo = true;
+        OrganizationId = status.Organization.Id;
         RawFingerprint = status.Trust.AuthorityFingerprint;
         Fingerprint = Formats.Fingerprint(status.Trust.AuthorityFingerprint);
         Addresses.Clear();
@@ -105,7 +109,7 @@ internal sealed partial class StatusViewModel(IServiceControl service, IEdgeAdmi
             Addresses.Add(Formats.AgentAddress(url));
         }
 
-        ServerDetails = $"Version {status.Server.Version} · contrat {status.Server.ContractVersion} · {status.Organization.Name} · {status.Site.Name} (préfixe {status.Site.Prefix})";
+        ServerDetails = $"Version {status.Server.Version} · contrat {status.Server.ContractVersion} · organisation principale {status.Organization.Name}";
         Certificates = $"Autorité locale valide jusqu'au {Formats.Date(status.Trust.AuthorityExpiresAt)} · certificat du serveur jusqu'au {Formats.Date(status.Trust.ServerCertificateExpiresAt)}";
         Database = $"PostgreSQL {status.Database.Host}:{status.Database.Port}, base {status.Database.Name} · schéma version {status.Database.SchemaVersion}";
         Devices = $"{status.Installations.Active} poste(s) actif(s), dont {status.Installations.Online} en ligne · {status.Installations.Revoked} révoqué(s)";
